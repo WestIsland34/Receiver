@@ -46,17 +46,11 @@
 </head>
 <body>
 <main>
-  <nav class="pages">
-    <a href="./" aria-current="page">NRX01 受信モジュール</a>
-    <a href="nrx02.html">NRX02 全部入り受信機</a>
-    <a href="nrx03.html">NRX03 小型ジャイロ受信機</a>
-  </nav>
-
   <h1>NRX01 S-FHSS SPI制御受信モジュール</h1>
   <p class="lead">TI CC2500 を載せた 14.38 × 20.27 mm の小さな 2.4 GHz 受信モジュールです。マイコンから SPI で制御して、Futaba S-FHSS の送信機の信号を受信します。</p>
 
   <div class="btns">
-    <a class="btn primary" href="nrx02.html">NRX02 全部入り受信機（使用例）</a>
+    <a class="btn primary" href="monitor.html">受信状態モニター（Web アプリ）</a>
     <a class="btn" href="https://github.com/WestIsland34/Receiver/blob/main/docs/SPEC.md#2-nrx01-基板">仕様書（NRX01 基板）</a>
     <a class="btn" href="https://github.com/WestIsland34/Receiver">GitHub</a>
   </div>
@@ -111,7 +105,11 @@
   </div>
 
   <h2>使い方</h2>
-  <p>NRX01 は無線部だけのモジュールです。S-FHSS の受信処理はつないだマイコンのファームウェアで行います。Seeed Studio XIAO MG24 Sense と組み合わせ、S.BUS・PWM 出力やブラックボックス記録までできる受信機にしたものが <a href="nrx02.html">NRX02 全部入り受信機</a>、CH32V006 と 6 軸センサーで小さくまとめたものが <a href="nrx03.html">NRX03 小型ジャイロ受信機</a> です。</p>
+  <p>NRX01 は無線部だけのモジュールです。S-FHSS の受信処理はつないだマイコンのファームウェアで行います。</p>
+  <h3 style="font-size:17px;margin:20px 0 6px">受信状態モニター</h3>
+  <p>NRX01 で受信している状態を、パソコンやスマホのブラウザで見る Web アプリです。マイコン（XIAO MG24）と USB（UART）か Bluetooth でつなぎます。電波の強さ・取りこぼし・フェイルセーフをグラフと数字で表示し、記録を CSV で保存できます。</p>
+  <div class="btns"><a class="btn primary" href="monitor.html">受信状態モニターを開く</a></div>
+  <p style="font-size:14px;color:var(--muted)">パソコン・Android は Chrome / Edge で開いてください。iPhone / iPad は Safari では使えないので、Bluefy ブラウザで開くと Bluetooth でつなげます。</p>
   <p class="note">日本では、技適のない CC2500 を送信状態にしないでください。NRX01 用のファームウェアは送信機能を持たない受信専用の作りにしています。</p>
 
   <h2>状態</h2>

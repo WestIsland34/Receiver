@@ -1,0 +1,565 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14171b">
+<title>NRX01 受信状態モニター</title>
+<style>
+  :root { --bg:#f6f7f9; --fg:#1d232b; --card:#fff; --line:#d8dde3; --acc:#d97706; --muted:#5d6874;
+          --ok:#16a34a; --warn:#d97706; --bad:#dc2626; --rssi:#2563eb; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#14171b; --fg:#e7eaee; --card:#1d2228; --line:#2f363e; --acc:#f59e0b; --muted:#9aa5b1;
+            --ok:#22c55e; --warn:#f59e0b; --bad:#ef4444; --rssi:#60a5fa; }
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:15px/1.5 "Yu Gothic UI", system-ui, sans-serif;
+         -webkit-text-size-adjust:100%; }
+  main { max-width:760px; margin:0 auto; padding:12px 12px calc(12px + env(safe-area-inset-bottom)); }
+  h1 { font-size:18px; margin:4px 0 8px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px; margin-bottom:10px; }
+  .label { font-size:12px; color:var(--muted); margin:0 0 6px; display:flex; justify-content:space-between; gap:8px; align-items:center; }
+  button, select { font:inherit; padding:9px 14px; border-radius:9px; border:1px solid var(--line); background:var(--card); color:var(--fg); cursor:pointer; }
+  button.primary { background:var(--acc); border-color:var(--acc); color:#111; font-weight:600; }
+  button:disabled { opacity:.4; cursor:default; }
+  button.small, select.small { padding:4px 10px; font-size:13px; }
+  .row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  #connInfo { font-size:13px; color:var(--muted); margin-top:6px; }
+
+  /* big status */
+  #banner { border-radius:10px; padding:10px 12px; font-size:22px; font-weight:700; text-align:center; background:var(--bg); }
+  #banner.ok { background:color-mix(in srgb, var(--ok) 18%, transparent); color:var(--ok); }
+  #banner.warn { background:color-mix(in srgb, var(--warn) 20%, transparent); color:var(--warn); }
+  #banner.bad { background:color-mix(in srgb, var(--bad) 22%, transparent); color:var(--bad); animation:blink 1s steps(2) infinite; }
+  @keyframes blink { 50% { opacity:.55; } }
+  .stats { display:grid; grid-template-columns:repeat(4, 1fr); gap:8px; margin-top:8px; }
+  .stats div { background:var(--bg); border-radius:8px; padding:6px 8px; min-width:0; }
+  .stats .k { display:block; font-size:11px; color:var(--muted); white-space:nowrap; }
+  .stats .v { font-size:20px; font-weight:700; font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .stats .u { font-size:12px; font-weight:400; color:var(--muted); margin-left:2px; }
+  .ok { color:var(--ok); } .warn { color:var(--warn); } .bad { color:var(--bad); }
+  @media (max-width:520px) { .stats { grid-template-columns:repeat(2, 1fr); } }
+
+  canvas { width:100%; display:block; }
+  #graph { height:170px; }
+  .legend { font-size:12px; color:var(--muted); display:flex; gap:14px; margin-top:4px; }
+  .legend i { display:inline-block; width:12px; height:3px; vertical-align:middle; margin-right:4px; }
+
+  .sess { display:grid; grid-template-columns:repeat(3, 1fr); gap:6px 12px; font-size:13px; }
+  .sess span { color:var(--muted); }
+  .sess b { font-variant-numeric:tabular-nums; }
+  @media (max-width:520px) { .sess { grid-template-columns:repeat(2, 1fr); } }
+
+  .sticks { display:flex; justify-content:center; gap:28px; margin:4px 0 10px; }
+  .stick { width:120px; height:120px; border:1px solid var(--line); border-radius:10px; background:var(--bg); position:relative; }
+  .stick::before, .stick::after { content:""; position:absolute; background:var(--line); }
+  .stick::before { left:50%; top:0; bottom:0; width:1px; }
+  .stick::after { top:50%; left:0; right:0; height:1px; }
+  .stick i { position:absolute; width:16px; height:16px; margin:-8px 0 0 -8px; border-radius:50%; background:var(--acc); left:50%; top:50%; z-index:1; }
+  .stick span { position:absolute; bottom:-18px; left:0; right:0; text-align:center; font-size:11px; color:var(--muted); }
+  .ch { display:grid; grid-template-columns:62px 1fr 46px; align-items:center; gap:8px; margin:3px 0; font-size:12px; }
+  .ch .bar { position:relative; height:12px; background:var(--bg); border-radius:6px; overflow:hidden; }
+  .ch .bar i { position:absolute; top:0; bottom:0; left:0; background:var(--acc); border-radius:6px; }
+  .ch .bar b { position:absolute; top:0; bottom:0; left:50%; width:1px; background:var(--muted); opacity:.5; z-index:1; }
+  .ch .us { text-align:right; font-variant-numeric:tabular-nums; }
+
+  #events { list-style:none; margin:0; padding:0; max-height:220px; overflow:auto; font-size:13px; }
+  #events li { padding:3px 0; border-bottom:1px solid var(--line); display:flex; gap:10px; }
+  #events li time { color:var(--muted); font-variant-numeric:tabular-nums; flex:none; }
+  .opts { display:flex; flex-wrap:wrap; gap:6px 16px; font-size:13px; margin-top:8px; }
+  .opts label { display:flex; gap:6px; align-items:center; }
+  details { font-size:13px; color:var(--muted); }
+  details p { margin:6px 0; }
+  pre { white-space:pre-wrap; word-break:break-all; max-height:200px; overflow:auto; background:var(--bg); padding:8px; border-radius:6px; font-size:11px; margin:6px 0 0; }
+</style>
+<!-- アクセス解析 (GoatCounter: Cookie なし) -->
+<script data-goatcounter="https://westisland.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</head>
+<body>
+<main>
+  <p style="margin:0;font-size:13px"><a href="./" style="color:var(--acc)">← NRX01 のページへ</a></p>
+  <h1>NRX01 受信状態モニター</h1>
+
+  <div class="card">
+    <div class="row">
+      <button id="connectUsb" class="primary">USB (UART) で接続</button>
+      <button id="connectBle" class="primary">Bluetooth で接続</button>
+      <button id="disconnect" disabled>切断</button>
+    </div>
+    <div id="connInfo">未接続</div>
+  </div>
+
+  <div class="card">
+    <div id="banner">未接続</div>
+    <div class="stats">
+      <div><span class="k">電波の強さ (RSSI)</span><span id="sRssi" class="v">—</span></div>
+      <div><span class="k">取りこぼし (1 秒)</span><span id="sLoss" class="v">—</span></div>
+      <div><span class="k">受信パケット</span><span id="sRate" class="v">—</span></div>
+      <div><span class="k">最後に受信してから</span><span id="sAge" class="v">—</span></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <p class="label"><span>グラフ</span>
+      <select id="span" class="small">
+        <option value="30">30 秒</option><option value="60" selected>1 分</option>
+        <option value="300">5 分</option><option value="900">15 分</option>
+      </select></p>
+    <canvas id="graph"></canvas>
+    <div class="legend"><span><i style="background:var(--rssi)"></i>RSSI (dBm、左の目盛り)</span>
+      <span><i style="background:var(--bad);height:8px"></i>取りこぼし (%、右の目盛り)</span></div>
+  </div>
+
+  <div class="card">
+    <p class="label"><span>接続してからの合計</span><button id="resetSess" class="small">リセット</button></p>
+    <div class="sess">
+      <div><span>時間 </span><b id="tTime">—</b></div>
+      <div><span>受信 </span><b id="tRcv">—</b></div>
+      <div><span>取りこぼし </span><b id="tLost">—</b></div>
+      <div><span>RSSI 最低 / 平均 </span><b id="tRssi">—</b></div>
+      <div><span>途切れ (signal lost) </span><b id="tDrop">—</b></div>
+      <div><span>フェイルセーフ </span><b id="tFs">—</b></div>
+      <div><span>一番長い途切れ </span><b id="tGap">—</b></div>
+      <div><span>送信機 </span><b id="tTx">—</b></div>
+      <div><span>周波数補正 </span><b id="tTrim">—</b></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <p class="label"><span>スティックとチャンネル</span>
+      <select id="txmode" class="small"><option value="1">モード 1</option><option value="2">モード 2</option></select></p>
+    <div class="sticks">
+      <div class="stick"><i id="stL"></i><span id="stLname">左</span></div>
+      <div class="stick"><i id="stR"></i><span id="stRname">右</span></div>
+    </div>
+    <div style="height:14px"></div>
+    <div id="chans"></div>
+  </div>
+
+  <div class="card">
+    <p class="label"><span>出来事</span><button id="clearEv" class="small">消す</button></p>
+    <ul id="events"></ul>
+    <div class="opts">
+      <label><input type="checkbox" id="optSound"> 途切れ・フェイルセーフで音を鳴らす</label>
+      <label><input type="checkbox" id="optVib" checked> スマホを震わせる</label>
+      <label><input type="checkbox" id="optWake" checked> 画面を消さない</label>
+    </div>
+  </div>
+
+  <div class="card">
+    <p class="label"><span>記録 (0.1 秒ごと)</span><span id="recN">0 行</span></p>
+    <div class="row">
+      <button id="saveCsv" disabled>記録を保存 (CSV)</button>
+      <button id="saveLog" disabled>受信機のログを保存 (.txt)</button>
+    </div>
+    <details>
+      <summary>受信機から来た行 (最後の 200 行)</summary>
+      <pre id="raw"></pre>
+    </details>
+  </div>
+
+  <details class="card">
+    <summary>使い方</summary>
+    <p><b>パソコン</b>: Chrome か Edge で開きます。USB でも Bluetooth でもつなげます。</p>
+    <p><b>Android</b>: Chrome で開きます。Bluetooth でつなぎます。USB は Chrome が USB シリアルに対応している機種なら、OTG ケーブルでつなげます。</p>
+    <p><b>iPhone / iPad</b>: Safari は Bluetooth も USB も使えません。Bluefy という無料のブラウザで開くと Bluetooth でつなげます。</p>
+    <p><b>Bluetooth</b>: 受信機の電源を入れてから 60 秒以内につないでください (何もつながらないまま 60 秒たつと受信機の Bluetooth は止まります)。ゲームパッドモードがオフのときは Bluetooth が止まっているので、USB でつないで <code>pad 1</code> にしてください。</p>
+    <p>受信機の XIAO の電波 (Bluetooth) は CC2500 と同じ 2.4 GHz です。飛ばすときの本当の受信状態は、Bluetooth を止めた状態とは少し違うことがあります。</p>
+  </details>
+</main>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+// Bluetooth "NRX01 serial" service (firmware ble_link.cpp)
+const BLE_SVC = "4e525830-0001-4b8e-9c2a-6a1f3d5e7b01";
+const BLE_RX  = "4e525830-0002-4b8e-9c2a-6a1f3d5e7b01";   // write: commands
+const BLE_TX  = "4e525830-0003-4b8e-9c2a-6a1f3d5e7b01";   // notify: replies
+const PHASE = { INIT:"起動中", FIND:"送信機を探しています", TUNE:"周波数を合わせています", BIND:"バインド中",
+                SYNC:"同期中", OK:"受信中", SKIP:"受信中 (取りこぼし)" };
+const CH_NAME = ["エルロン", "エレベーター", "スロットル", "ラダー", "CH5", "CH6", "CH7", "CH8"];
+
+let link = null;            // { kind, send(text), close() }
+let lastMonAt = 0;          // performance.now() of the last "M" line
+let lastRcvAt = 0;          // performance.now() when the packet count last went up
+let prev = null;            // previous monitor sample
+let lossWin = [];           // [{t, dr, dl}] for the last second
+const hist = [];            // {t (s), rssi, loss} for the graph (up to 15 min)
+let rec = [];               // CSV rows
+let raw = [], rawAll = [];
+let sess = null;
+
+// ---------------- connection ----------------
+function setConnected(on, text) {
+  $("connectUsb").disabled = $("connectBle").disabled = on;
+  $("disconnect").disabled = !on;
+  $("connInfo").textContent = text;
+  if (on) {
+    resetSession();
+    addEvent(text);
+    // ask the bound transmitter and the frequency trim, then start the monitor lines
+    send("info"); send("fsctrl0"); send("mon 1");
+    wake(true);
+  } else {
+    if (link) addEvent("切断しました");
+    link = null; prev = null;
+    showBanner("未接続", "");
+    wake(false);
+  }
+}
+async function send(cmd) { if (link) { try { await link.send(cmd + "\n"); } catch (e) { addEvent("送れませんでした: " + cmd); } } }
+
+$("connectUsb").onclick = async () => {
+  if (!("serial" in navigator)) {
+    alert("このブラウザは USB シリアル (Web Serial) に対応していません。\nパソコンの Chrome / Edge を使うか、Bluetooth でつないでください。");
+    return;
+  }
+  let port;
+  try { port = await navigator.serial.requestPort(); } catch { return; }
+  try { await port.open({ baudRate: 115200, bufferSize: 65536 }); }
+  catch (e) { alert("ポートを開けませんでした (ほかのソフトが使っていませんか？)\n" + e); return; }
+  const writer = port.writable.getWriter();
+  let reader, closing = false;
+  link = {
+    kind: "usb",
+    send: text => writer.write(new TextEncoder().encode(text)),
+    close: async () => {
+      closing = true;
+      try { await writer.write(new TextEncoder().encode("mon 0\n")); } catch {}
+      try { await reader?.cancel(); } catch {}
+      try { writer.releaseLock(); await port.close(); } catch {}
+      setConnected(false, "未接続");
+    },
+  };
+  setConnected(true, "USB でつながりました");
+  (async () => {
+    const dec = new TextDecoder();
+    while (port.readable && !closing) {
+      reader = port.readable.getReader();
+      try {
+        for (;;) { const { value, done } = await reader.read(); if (done) break; onText(dec.decode(value, { stream: true })); }
+      } catch (e) { if (!closing) addEvent("読み取りエラー: " + e.message); }
+      finally { reader.releaseLock(); }
+    }
+    if (!closing) setConnected(false, "USB が外れました");
+  })();
+};
+
+$("connectBle").onclick = async () => {
+  if (!navigator.bluetooth) {
+    alert("このブラウザは Bluetooth (Web Bluetooth) に対応していません。\nパソコン・Android は Chrome / Edge、iPhone / iPad は Bluefy で開いてください。");
+    return;
+  }
+  let device;
+  try {
+    device = await navigator.bluetooth.requestDevice({ filters: [{ namePrefix: "NRX01" }], optionalServices: [BLE_SVC] });
+  } catch (e) { if (!/cancel/i.test(e.message)) addEvent("Bluetooth: " + e.message); return; }
+  $("connInfo").textContent = "Bluetooth に接続しています…";
+  try {
+    const server = await device.gatt.connect();
+    const svc = await server.getPrimaryService(BLE_SVC);
+    const rxc = await svc.getCharacteristic(BLE_RX);
+    const txc = await svc.getCharacteristic(BLE_TX);
+    const dec = new TextDecoder();
+    txc.addEventListener("characteristicvaluechanged", e => {
+      const v = e.target.value;
+      onText(dec.decode(new Uint8Array(v.buffer, v.byteOffset, v.byteLength), { stream: true }));
+    });
+    await txc.startNotifications();
+    device.addEventListener("gattserverdisconnected", () => { if (link && link.kind === "ble") setConnected(false, "Bluetooth が切れました"); });
+    let queue = Promise.resolve();
+    link = {
+      kind: "ble",
+      send: text => {
+        const b = new TextEncoder().encode(text);
+        queue = queue.then(async () => {
+          for (let i = 0; i < b.length; i += 20) {
+            const part = b.slice(i, i + 20);
+            await (rxc.writeValueWithResponse ? rxc.writeValueWithResponse(part) : rxc.writeValue(part));
+          }
+        });
+        return queue;
+      },
+      close: async () => { const l = link; link = null; try { await l.send("mon 0\n"); } catch {} device.gatt.disconnect(); link = l; setConnected(false, "未接続"); },
+    };
+    setConnected(true, `Bluetooth でつながりました (${device.name || "NRX01"})`);
+  } catch (e) {
+    $("connInfo").textContent = "つながりませんでした: " + e.message + " (受信機の電源を入れ直して、60 秒以内にもう一度)";
+    try { device.gatt.disconnect(); } catch {}
+  }
+};
+$("disconnect").onclick = () => link && link.close();
+
+// ---------------- lines from the receiver ----------------
+let part = "";
+function onText(s) {
+  const lines = (part + s).split("\n");
+  part = lines.pop();
+  for (let l of lines) { l = l.replace(/\r$/, ""); if (l) onLine(l); }
+}
+function onLine(line) {
+  if (line.startsWith("M ")) { const f = line.split(" "); if (f.length >= 14) onMonitor(f); return; }
+  rawPush(line);
+  let m;
+  if (/^\s*\d{3,4}( +\d{3,4}){7} r-?\d+ n\d+ l\d+ /.test(line)) return;   // the 0.5 s status line
+  if ((m = line.match(/tx ([0-9A-F]{4})/)) && line.includes("flash")) { setTx(m[1]); return; }
+  if ((m = line.match(/^fsctrl0 (-?\d+)/))) { setTrim(+m[1]); return; }
+  if ((m = line.match(/^bound to transmitter ([0-9A-F]+)/))) { setTx(m[1]); addEvent("送信機 " + m[1] + " にバインドしました", "ok"); return; }
+  if ((m = line.match(/^frequency tuned: works (-?\d+)\.\.(-?\d+) -> fsctrl0 (-?\d+)/))) {
+    setTrim(+m[3]); addEvent(`周波数を合わせました: ${m[3]} (受信できた範囲 ${m[1]}〜${m[2]})`, "ok"); return;
+  }
+  if (line === "connected") { addEvent("受信を始めました", "ok"); return; }
+  if (line.startsWith("signal lost")) { if (sess) sess.drops++; addEvent("電波が途切れました (同期し直し)", "warn"); alarm(1); return; }
+  if (line === "FAILSAFE") { if (sess) sess.fs++; addEvent("フェイルセーフ", "bad"); alarm(3); return; }
+  if (line === "failsafe off") { addEvent("フェイルセーフから戻りました", "ok"); return; }
+  if (line.startsWith("bind:")) { addEvent("バインドを始めました"); return; }
+  if (line.startsWith("transmitter found")) { addEvent("送信機が見つかりました"); return; }
+}
+function setTx(t) { if (sess) sess.tx = t; $("tTx").textContent = t; }
+function setTrim(v) { if (sess) sess.trim = v; $("tTrim").textContent = `${v} (${(v * 1.587).toFixed(1)} kHz)`; }
+
+// "M ch1..ch8 rssi rcv lost phase fs" every 100 ms
+function onMonitor(f) {
+  const now = performance.now();
+  const us = f.slice(1, 9).map(Number), rssi = +f[9], rcv = +f[10], lost = +f[11], phase = f[12], fs = f[13] === "1";
+  lastMonAt = now;
+  let dr = 0, dl = 0;
+  if (prev && rcv >= prev.rcv && lost >= prev.lost) { dr = rcv - prev.rcv; dl = lost - prev.lost; }
+  if (dr > 0 || !lastRcvAt) {
+    if (sess && lastRcvAt && dr > 0) sess.gap = Math.max(sess.gap, now - lastRcvAt);
+    if (dr > 0) lastRcvAt = now;
+  }
+  const receiving = phase === "OK" || phase === "SKIP";
+  // loss over the last second (the first line after connecting has no previous count to compare with)
+  if (!prev) lossWin = [];
+  else lossWin.push({ t: now, dr, dl });
+  while (lossWin.length && now - lossWin[0].t > 1000) lossWin.shift();
+  const sr = lossWin.reduce((a, b) => a + b.dr, 0), sl = lossWin.reduce((a, b) => a + b.dl, 0);
+  const loss = sr + sl > 0 ? 100 * sl / (sr + sl) : (receiving && lossWin.length > 2 ? 100 : null);
+  const span = lossWin.length > 1 ? (now - lossWin[0].t) / 1000 : 0;
+  const rate = span > 0.3 ? Math.round((sr - lossWin[0].dr) / span) : null;
+
+  // big numbers
+  if (fs) showBanner("フェイルセーフ", "bad");
+  else showBanner(PHASE[phase] || phase, receiving ? (loss !== null && loss >= 20 ? "warn" : "ok") : "warn");
+  setV("sRssi", rssi, "dBm", rssi >= -80 ? "ok" : rssi >= -90 ? "warn" : "bad");
+  if (loss === null) setV("sLoss", "—", "", "");
+  else setV("sLoss", loss.toFixed(loss < 10 ? 1 : 0), "%", loss < 5 ? "ok" : loss < 20 ? "warn" : "bad");
+  setV("sRate", rate === null ? "—" : rate, "/秒", "");
+
+  // session totals
+  if (sess) {
+    if (sess.rcv0 === null || rcv < sess.rcv0 || lost < sess.lost0) { sess.rcv0 = rcv; sess.lost0 = lost; }
+    sess.rcv = rcv - sess.rcv0; sess.lost = lost - sess.lost0;
+    if (receiving) { sess.rMin = Math.min(sess.rMin, rssi); sess.rSum += rssi; sess.rN++; }
+    showSession();
+  }
+
+  // graph and record
+  const t = Date.now() / 1000;
+  hist.push({ t, rssi: receiving ? rssi : null, loss: loss === null ? null : loss });
+  while (hist.length && t - hist[0].t > 900) hist.shift();
+  const d = new Date();
+  rec.push([d.toLocaleTimeString("ja-JP", { hour12: false }) + "." + String(d.getMilliseconds()).padStart(3, "0"),
+            sess ? ((now - sess.t0) / 1000).toFixed(1) : "", rssi, rcv, lost, dr, dl, phase, fs ? 1 : 0, ...us]);
+  if (rec.length > 400000) rec.splice(0, 100000);
+  $("recN").textContent = rec.length + " 行";
+  $("saveCsv").disabled = false;
+
+  showSticks(us);
+  prev = { rcv, lost };
+  needDraw = true;
+}
+function setV(id, v, unit, cls) {
+  const e = $(id);
+  e.className = "v " + cls;
+  e.innerHTML = `${v}<span class="u">${unit}</span>`;
+}
+function showBanner(text, cls) { const b = $("banner"); b.textContent = text; b.className = cls; }
+
+// time since the last packet / the monitor line (shown even when nothing arrives)
+setInterval(() => {
+  if (!link) { setV("sAge", "—", "", ""); return; }
+  const now = performance.now();
+  if (lastMonAt && now - lastMonAt > 1500) { showBanner("受信機から返事がありません", "bad"); }
+  if (!lastRcvAt) { setV("sAge", "—", "", ""); return; }
+  const a = (now - lastRcvAt) / 1000;
+  setV("sAge", a < 10 ? a.toFixed(1) : Math.round(a), "秒", a < 0.3 ? "ok" : a < 1 ? "warn" : "bad");
+  if (sess) $("tTime").textContent = fmtTime((now - sess.t0) / 1000);
+}, 200);
+
+// ---------------- session totals ----------------
+function resetSession() {
+  sess = { t0: performance.now(), rcv0: null, lost0: 0, rcv: 0, lost: 0, rMin: 0, rSum: 0, rN: 0, drops: 0, fs: 0, gap: 0,
+           tx: sess ? sess.tx : null, trim: sess ? sess.trim : null };
+  sess.rMin = Infinity;
+  lastRcvAt = 0;
+  showSession();
+}
+$("resetSess").onclick = () => { resetSession(); addEvent("合計をリセットしました"); };
+function fmtTime(s) { s = Math.floor(s); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60; return (h ? h + ":" : "") + String(m).padStart(h ? 2 : 1, "0") + ":" + String(s % 60).padStart(2, "0"); }
+function showSession() {
+  const s = sess;
+  $("tRcv").textContent = s.rcv.toLocaleString();
+  const tot = s.rcv + s.lost;
+  $("tLost").textContent = s.lost.toLocaleString() + (tot ? ` (${(100 * s.lost / tot).toFixed(2)}%)` : "");
+  $("tRssi").textContent = s.rN ? `${s.rMin} / ${Math.round(s.rSum / s.rN)} dBm` : "—";
+  $("tDrop").textContent = s.drops + " 回";
+  $("tFs").textContent = s.fs + " 回";
+  $("tGap").textContent = s.gap ? (s.gap / 1000).toFixed(1) + " 秒" : "—";
+}
+
+// ---------------- sticks and channels ----------------
+const chans = $("chans");
+for (let i = 0; i < 8; i++)
+  chans.insertAdjacentHTML("beforeend", `<div class="ch"><span>${i + 1} ${CH_NAME[i]}</span><span class="bar"><b></b><i id="bar${i}"></i></span><span class="us" id="us${i}">—</span></div>`);
+const savedMode = localStorage.getItem("nrxTxMode");
+if (savedMode) $("txmode").value = savedMode;
+$("txmode").onchange = () => { localStorage.setItem("nrxTxMode", $("txmode").value); labelSticks(); };
+function labelSticks() {
+  const m1 = $("txmode").value === "1";
+  $("stLname").textContent = m1 ? "左: ラダー / エレベーター" : "左: ラダー / スロットル";
+  $("stRname").textContent = m1 ? "右: エルロン / スロットル" : "右: エルロン / エレベーター";
+}
+labelSticks();
+const pos = us => Math.max(0, Math.min(100, 50 + (us - 1520) / 10));   // 1020..2020 us -> 0..100 %
+function showSticks(us) {
+  for (let i = 0; i < 8; i++) { $("bar" + i).style.width = pos(us[i]) + "%"; $("us" + i).textContent = us[i]; }
+  // Futaba order: CH1 aileron, CH2 elevator, CH3 throttle, CH4 rudder
+  const m1 = $("txmode").value === "1";
+  const L = { x: us[3], y: m1 ? us[1] : us[2] }, R = { x: us[0], y: m1 ? us[2] : us[1] };
+  for (const [id, s] of [["stL", L], ["stR", R]]) {
+    $(id).style.left = pos(s.x) + "%";
+    $(id).style.top = (100 - pos(s.y)) + "%";
+  }
+}
+
+// ---------------- graph ----------------
+let needDraw = true;
+$("span").onchange = () => needDraw = true;
+function css(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
+function draw() {
+  requestAnimationFrame(draw);
+  if (!needDraw) return;
+  needDraw = false;
+  const c = $("graph"), dpr = window.devicePixelRatio || 1;
+  const W = c.clientWidth, H = c.clientHeight;
+  if (c.width !== Math.round(W * dpr) || c.height !== Math.round(H * dpr)) { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); }
+  const g = c.getContext("2d");
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.clearRect(0, 0, W, H);
+  const L = 34, R = 30, T = 6, B = 16, pw = W - L - R, ph = H - T - B;
+  const span = +$("span").value, tEnd = Date.now() / 1000, tStart = tEnd - span;
+  const x = t => L + (t - tStart) / span * pw;
+  const yR = r => T + (-20 - r) / 80 * ph;           // -20 .. -100 dBm
+  const yL = l => T + ph - l / 100 * ph;             // 0 .. 100 %
+  g.font = "10px system-ui, sans-serif";
+  g.strokeStyle = css("--line"); g.fillStyle = css("--muted"); g.lineWidth = 1;
+  for (const r of [-20, -40, -60, -80, -100]) {
+    const y = Math.round(yR(r)) + .5;
+    g.beginPath(); g.moveTo(L, y); g.lineTo(L + pw, y); g.stroke();
+    g.textAlign = "right"; g.fillText(r, L - 4, y + 3);
+    g.textAlign = "left"; g.fillText(Math.round((-20 - r) / 80 * -100 + 100) + "%", L + pw + 4, y + 3);
+  }
+  g.textAlign = "center";
+  const step = span <= 60 ? 10 : span <= 300 ? 60 : 180;
+  for (let s = 0; s <= span; s += step) g.fillText(s === 0 ? "今" : `-${s >= 60 ? s / 60 + "分" : s + "秒"}`, x(tEnd - s), H - 3);
+  // loss bars
+  g.fillStyle = css("--bad");
+  g.globalAlpha = .55;
+  const bw = Math.max(1, pw / (span * 10));
+  for (const p of hist) if (p.t >= tStart && p.loss) g.fillRect(x(p.t) - bw / 2, yL(p.loss), bw, yL(0) - yL(p.loss));
+  g.globalAlpha = 1;
+  // RSSI line (breaks where nothing was received)
+  g.strokeStyle = css("--rssi"); g.lineWidth = 1.6; g.beginPath();
+  let pen = false;
+  for (const p of hist) {
+    if (p.t < tStart || p.rssi === null) { pen = false; continue; }
+    const X = x(p.t), Y = yR(Math.max(-100, Math.min(-20, p.rssi)));
+    if (pen) g.lineTo(X, Y); else g.moveTo(X, Y);
+    pen = true;
+  }
+  g.stroke();
+}
+setInterval(() => needDraw = true, 500);   // keep the time axis moving
+window.addEventListener("resize", () => needDraw = true);
+requestAnimationFrame(draw);
+
+// ---------------- events, alarm, screen ----------------
+function addEvent(text, cls) {
+  const li = document.createElement("li");
+  const d = new Date();
+  li.innerHTML = `<time>${d.toLocaleTimeString("ja-JP", { hour12: false })}</time><span class="${cls || ""}"></span>`;
+  li.lastChild.textContent = text;
+  const ul = $("events");
+  ul.prepend(li);
+  while (ul.children.length > 200) ul.lastChild.remove();
+  rawPush("# " + text);
+}
+$("clearEv").onclick = () => $("events").replaceChildren();
+let audio = null;
+function alarm(n) {
+  if ($("optVib").checked && navigator.vibrate) navigator.vibrate(n > 1 ? [200, 100, 200, 100, 200] : [150]);
+  if (!$("optSound").checked) return;
+  try {
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    for (let i = 0; i < n; i++) {
+      const o = audio.createOscillator(), v = audio.createGain(), t = audio.currentTime + i * 0.25;
+      o.frequency.value = n > 1 ? 1200 : 800; v.gain.value = 0.15;
+      o.connect(v); v.connect(audio.destination); o.start(t); o.stop(t + 0.15);
+    }
+  } catch {}
+}
+$("optSound").onchange = () => { if ($("optSound").checked) { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); alarm(1); } };
+let wakeLock = null;
+async function wake(on) {
+  try {
+    if (on && $("optWake").checked && "wakeLock" in navigator && document.visibilityState === "visible") wakeLock = await navigator.wakeLock.request("screen");
+    if (!on && wakeLock) { await wakeLock.release(); wakeLock = null; }
+  } catch {}
+}
+document.addEventListener("visibilitychange", () => { if (link && document.visibilityState === "visible") wake(true); });
+$("optWake").onchange = () => wake(!!link && $("optWake").checked);
+
+// ---------------- raw lines and saving ----------------
+let rawPending = false;
+function rawPush(line) {
+  const d = new Date();
+  rawAll.push(d.toLocaleTimeString("ja-JP", { hour12: false }) + "  " + line);
+  if (rawAll.length > 200000) rawAll.splice(0, 50000);
+  raw.push(line); if (raw.length > 200) raw.shift();
+  $("saveLog").disabled = false;
+  if (!rawPending) { rawPending = true; requestAnimationFrame(() => { rawPending = false; const p = $("raw"); p.textContent = raw.join("\n"); p.scrollTop = p.scrollHeight; }); }
+}
+function stamp() { const d = new Date(), p = n => String(n).padStart(2, "0"); return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}`; }
+function download(name, parts, type) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob(parts, { type })); a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+$("saveCsv").onclick = () => {
+  const head = ["時刻", "経過秒", "RSSI dBm", "受信数", "取りこぼし数", "受信 (0.1 秒)", "取りこぼし (0.1 秒)", "状態", "フェイルセーフ", "CH1", "CH2", "CH3", "CH4", "CH5", "CH6", "CH7", "CH8"];
+  const body = [head, ...rec].map(r => r.join(",")).join("\r\n") + "\r\n";
+  download(`NRX01_monitor_${stamp()}.csv`, ["﻿", body], "text/csv");
+};
+$("saveLog").onclick = () => download(`NRX01_log_${stamp()}.txt`, [rawAll.join("\r\n") + "\r\n"], "text/plain");
+
+// ---------------- demo (monitor.html?demo): moving numbers without a receiver ----------------
+if (new URLSearchParams(location.search).has("demo")) {
+  link = { kind: "demo", send: async () => {}, close: async () => { clearInterval(link.timer); setConnected(false, "未接続"); } };
+  setConnected(true, "デモ (受信機なし)");
+  onLine("NRX01 S-FHSS RX 1.1, tx F08E, flash 85 60 16, size 4194304, used 0, logging 0, full 0, dropped 0, imu 1, ble on");
+  onLine("fsctrl0 -38");
+  let rcv = 0, lost = 0, k = 0;
+  link.timer = setInterval(() => {
+    k++;
+    const bad = (k % 300) > 250, ph = (k % 300) > 270 ? "SYNC" : "OK";
+    const d = ph === "OK" ? (bad ? 8 : 15) : 0; rcv += d; lost += ph === "OK" ? (bad ? 7 : Math.random() < .1 ? 1 : 0) : 15;
+    const s = t => Math.round(1520 + 450 * Math.sin(k / t));
+    onLine(`M ${s(17)} ${s(23)} ${s(41)} ${s(13)} 1020 2020 1520 1520 ${Math.round(-45 - 25 * Math.sin(k / 90) - (bad ? 20 : 0) - Math.random() * 4)} ${rcv} ${lost} ${ph} 0`);
+    if (k % 300 === 271) onLine("signal lost, resynchronising");
+    if (k % 300 === 290) onLine("connected");
+  }, 100);
+}
+</script>
+</body>
+</html>
