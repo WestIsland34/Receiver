@@ -26,6 +26,12 @@
   .row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
   #connInfo { font-size:13px; color:var(--muted); margin-top:6px; }
 
+  /* playback of a saved CSV */
+  #player { display:none; margin-top:10px; padding-top:10px; border-top:1px solid var(--line); }
+  #player.on { display:block; }
+  #seek { width:100%; margin:8px 0 2px; accent-color:var(--acc); }
+  #playPos { font-size:13px; color:var(--muted); font-variant-numeric:tabular-nums; }
+
   /* big status */
   #banner { border-radius:10px; padding:10px 12px; font-size:22px; font-weight:700; text-align:center; background:var(--bg); }
   #banner.ok { background:color-mix(in srgb, var(--ok) 18%, transparent); color:var(--ok); }
@@ -42,8 +48,13 @@
 
   canvas { width:100%; display:block; }
   #graph { height:170px; }
+  #chgraph { height:170px; margin-top:10px; }
+  #chgraph.off { display:none; }
   .legend { font-size:12px; color:var(--muted); display:flex; gap:14px; margin-top:4px; }
   .legend i { display:inline-block; width:12px; height:3px; vertical-align:middle; margin-right:4px; }
+  .chsel { display:flex; flex-wrap:wrap; gap:4px 12px; font-size:13px; margin-top:10px; }
+  .chsel label { display:flex; align-items:center; gap:4px; cursor:pointer; }
+  .chsel label i { display:inline-block; width:14px; height:4px; border-radius:2px; }
 
   .sess { display:grid; grid-template-columns:repeat(3, 1fr); gap:6px 12px; font-size:13px; }
   .sess span { color:var(--muted); }
@@ -85,8 +96,22 @@
       <button id="connectUsb" class="primary">USB (UART) で接続</button>
       <button id="connectBle" class="primary">Bluetooth で接続</button>
       <button id="disconnect" disabled>切断</button>
+      <button id="openCsv">記録 (CSV) を開いて再生</button>
+      <input type="file" id="csvFile" accept=".csv,text/csv" hidden>
     </div>
     <div id="connInfo">未接続</div>
+    <div id="player">
+      <div class="row">
+        <button id="playBtn" class="primary">▶ 再生</button>
+        <select id="speed" class="small">
+          <option value="0.5">0.5 倍</option><option value="1" selected>1 倍</option><option value="2">2 倍</option>
+          <option value="5">5 倍</option><option value="10">10 倍</option><option value="30">30 倍</option>
+        </select>
+        <button id="closePlay" class="small">再生を終わる</button>
+      </div>
+      <input type="range" id="seek" min="0" max="0" value="0">
+      <div id="playPos">—</div>
+    </div>
   </div>
 
   <div class="card">
@@ -108,10 +133,12 @@
     <canvas id="graph"></canvas>
     <div class="legend"><span><i style="background:var(--rssi)"></i>RSSI (dBm、左の目盛り)</span>
       <span><i style="background:var(--bad);height:8px"></i>取りこぼし (%、右の目盛り)</span></div>
+    <canvas id="chgraph"></canvas>
+    <div class="chsel" id="chsel"></div>
   </div>
 
   <div class="card">
-    <p class="label"><span>接続してからの合計</span><button id="resetSess" class="small">リセット</button></p>
+    <p class="label"><span id="sessTitle">接続してからの合計</span><button id="resetSess" class="small">リセット</button></p>
     <div class="sess">
       <div><span>時間 </span><b id="tTime">—</b></div>
       <div><span>受信 </span><b id="tRcv">—</b></div>
@@ -164,6 +191,7 @@
     <p><b>Android</b>: Chrome で開きます。Bluetooth でつなぎます。USB は Chrome が USB シリアルに対応している機種なら、OTG ケーブルでつなげます。</p>
     <p><b>iPhone / iPad</b>: Safari は Bluetooth も USB も使えません。Bluefy という無料のブラウザで開くと Bluetooth でつなげます。</p>
     <p><b>Bluetooth</b>: 受信機の電源を入れてから 60 秒以内につないでください (何もつながらないまま 60 秒たつと受信機の Bluetooth は止まります)。ゲームパッドモードがオフのときは Bluetooth が止まっているので、USB でつないで <code>pad 1</code> にしてください。</p>
+    <p><b>記録の再生</b>: 「記録を保存 (CSV)」で保存したファイルを「記録 (CSV) を開いて再生」で開くと、そのときの画面をもう一度見られます。速さを変えたり、つまみで好きな時刻へ動かしたりできます。受信機につないでいる間は使えません (切断してから開いてください)。どのブラウザでも使えます。</p>
     <p>受信機の XIAO の電波 (Bluetooth) は CC2500 と同じ 2.4 GHz です。飛ばすときの本当の受信状態は、Bluetooth を止めた状態とは少し違うことがあります。</p>
   </details>
 </main>
@@ -177,34 +205,48 @@ const BLE_TX  = "4e525830-0003-4b8e-9c2a-6a1f3d5e7b01";   // notify: replies
 const PHASE = { INIT:"起動中", FIND:"送信機を探しています", TUNE:"周波数を合わせています", BIND:"バインド中",
                 SYNC:"同期中", OK:"受信中", SKIP:"受信中 (取りこぼし)" };
 const CH_NAME = ["エルロン", "エレベーター", "スロットル", "ラダー", "CH5", "CH6", "CH7", "CH8"];
+const CH_COLOR = ["#3b82f6", "#f97316", "#10b981", "#a855f7", "#eab308", "#ec4899", "#14b8a6", "#94a3b8"];
+const CSV_HEAD = ["時刻", "経過秒", "RSSI dBm", "受信数", "取りこぼし数", "受信 (0.1 秒)", "取りこぼし (0.1 秒)", "状態", "フェイルセーフ",
+                  "CH1", "CH2", "CH3", "CH4", "CH5", "CH6", "CH7", "CH8"];
 
+let mode = "idle";          // "idle" | "live" (connected) | "play" (playing a saved CSV)
 let link = null;            // { kind, send(text), close() }
-let lastMonAt = 0;          // performance.now() of the last "M" line
-let lastRcvAt = 0;          // performance.now() when the packet count last went up
-let prev = null;            // previous monitor sample
+let lastMonAt = 0;          // clock of the last "M" line (live)
+let lastRcvAt = null;       // clock (ms) when the packet count last went up
+let prev = null;            // previous sample
 let lossWin = [];           // [{t, dr, dl}] for the last second
-const hist = [];            // {t (s), rssi, loss} for the graph (up to 15 min)
-let rec = [];               // CSV rows
+const hist = [];            // {t (s), rssi, loss, us} for the graphs (up to 15 min)
+let rec = [], recT0 = null, recStart = null;   // CSV rows of the live monitor, clock and date of the first row
 let raw = [], rawAll = [];
 let sess = null;
+const play = { rows: [], idx: 0, vt: 0, playing: false, last: 0, name: "", start: null };   // start: date of 経過秒 0 (ms)
+
+// the time line of the samples (ms): the real clock when live, the position in the file when playing
+const clk = () => mode === "play" ? play.vt : performance.now();
 
 // ---------------- connection ----------------
+function setButtons() {
+  const busy = mode !== "idle";
+  $("connectUsb").disabled = $("connectBle").disabled = $("openCsv").disabled = busy;
+  $("disconnect").disabled = mode !== "live";
+}
 function setConnected(on, text) {
-  $("connectUsb").disabled = $("connectBle").disabled = on;
-  $("disconnect").disabled = !on;
   $("connInfo").textContent = text;
   if (on) {
-    resetSession();
+    mode = "live";
+    clearView();
+    resetSession(performance.now());
     addEvent(text);
     // ask the bound transmitter and the frequency trim, then start the monitor lines
     send("info"); send("fsctrl0"); send("mon 1");
     wake(true);
   } else {
     if (link) addEvent("切断しました");
-    link = null; prev = null;
+    link = null; prev = null; mode = "idle";
     showBanner("未接続", "");
     wake(false);
   }
+  setButtons();
 }
 async function send(cmd) { if (link) { try { await link.send(cmd + "\n"); } catch (e) { addEvent("送れませんでした: " + cmd); } } }
 
@@ -316,57 +358,76 @@ function onLine(line) {
 }
 function setTx(t) { if (sess) sess.tx = t; $("tTx").textContent = t; }
 function setTrim(v) { if (sess) sess.trim = v; $("tTrim").textContent = `${v} (${(v * 1.587).toFixed(1)} kHz)`; }
+const p2 = n => String(n).padStart(2, "0");
+function timeText(d) { return `${p2(d.getHours())}:${p2(d.getMinutes())}:${p2(d.getSeconds())}.${String(d.getMilliseconds()).padStart(3, "0")}`; }
+function dateText(d) { return `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`; }
+function parseDate(s) {   // "2026-12-02 09:23:01.299"
+  const m = String(s).trim().match(/^(\d{4})-(\d{1,2})-(\d{1,2})[ T](\d{1,2}):(\d{2}):(\d{2})(?:\.(\d+))?/);
+  return m ? new Date(+m[1], m[2] - 1, +m[3], +m[4], +m[5], +m[6], m[7] ? Math.round(+("0." + m[7]) * 1000) : 0).getTime() : null;
+}
 
-// "M ch1..ch8 rssi rcv lost phase fs" every 100 ms
+// live: "M ch1..ch8 rssi rcv lost phase fs" every 100 ms
 function onMonitor(f) {
   const now = performance.now();
-  const us = f.slice(1, 9).map(Number), rssi = +f[9], rcv = +f[10], lost = +f[11], phase = f[12], fs = f[13] === "1";
   lastMonAt = now;
-  let dr = 0, dl = 0;
-  if (prev && rcv >= prev.rcv && lost >= prev.lost) { dr = rcv - prev.rcv; dl = lost - prev.lost; }
-  if (dr > 0 || !lastRcvAt) {
-    if (sess && lastRcvAt && dr > 0) sess.gap = Math.max(sess.gap, now - lastRcvAt);
-    if (dr > 0) lastRcvAt = now;
-  }
-  const receiving = phase === "OK" || phase === "SKIP";
-  // loss over the last second (the first line after connecting has no previous count to compare with)
-  if (!prev) lossWin = [];
-  else lossWin.push({ t: now, dr, dl });
-  while (lossWin.length && now - lossWin[0].t > 1000) lossWin.shift();
-  const sr = lossWin.reduce((a, b) => a + b.dr, 0), sl = lossWin.reduce((a, b) => a + b.dl, 0);
-  const loss = sr + sl > 0 ? 100 * sl / (sr + sl) : (receiving && lossWin.length > 2 ? 100 : null);
-  const span = lossWin.length > 1 ? (now - lossWin[0].t) / 1000 : 0;
-  const rate = span > 0.3 ? Math.round((sr - lossWin[0].dr) / span) : null;
-
-  // big numbers
-  if (fs) showBanner("フェイルセーフ", "bad");
-  else showBanner(PHASE[phase] || phase, receiving ? (loss !== null && loss >= 20 ? "warn" : "ok") : "warn");
-  setV("sRssi", rssi, "dBm", rssi >= -80 ? "ok" : rssi >= -90 ? "warn" : "bad");
-  if (loss === null) setV("sLoss", "—", "", "");
-  else setV("sLoss", loss.toFixed(loss < 10 ? 1 : 0), "%", loss < 5 ? "ok" : loss < 20 ? "warn" : "bad");
-  setV("sRate", rate === null ? "—" : rate, "/秒", "");
-
-  // session totals
-  if (sess) {
-    if (sess.rcv0 === null || rcv < sess.rcv0 || lost < sess.lost0) { sess.rcv0 = rcv; sess.lost0 = lost; }
-    sess.rcv = rcv - sess.rcv0; sess.lost = lost - sess.lost0;
-    if (receiving) { sess.rMin = Math.min(sess.rMin, rssi); sess.rSum += rssi; sess.rN++; }
-    showSession();
-  }
-
-  // graph and record
-  const t = Date.now() / 1000;
-  hist.push({ t, rssi: receiving ? rssi : null, loss: loss === null ? null : loss });
-  while (hist.length && t - hist[0].t > 900) hist.shift();
-  const d = new Date();
-  rec.push([d.toLocaleTimeString("ja-JP", { hour12: false }) + "." + String(d.getMilliseconds()).padStart(3, "0"),
-            sess ? ((now - sess.t0) / 1000).toFixed(1) : "", rssi, rcv, lost, dr, dl, phase, fs ? 1 : 0, ...us]);
+  const s = { tMs: now, time: timeText(new Date()), us: f.slice(1, 9).map(Number), rssi: +f[9], rcv: +f[10], lost: +f[11],
+              phase: f[12], fs: f[13] === "1" };
+  processSample(s);
+  if (recT0 === null) { recT0 = now; recStart = Date.now(); }
+  rec.push([s.time, ((now - recT0) / 1000).toFixed(1), s.rssi, s.rcv, s.lost, s.dr, s.dl, s.phase, s.fs ? 1 : 0, ...s.us]);
   if (rec.length > 400000) rec.splice(0, 100000);
   $("recN").textContent = rec.length + " 行";
   $("saveCsv").disabled = false;
+  render(s);
+}
 
-  showSticks(us);
-  prev = { rcv, lost };
+// one sample (live or from a CSV): totals, loss, graph history. Fills s.dr, s.dl, s.loss, s.rate, s.receiving.
+function processSample(s) {
+  let dr = 0, dl = 0;
+  if (prev && s.rcv >= prev.rcv && s.lost >= prev.lost) { dr = s.rcv - prev.rcv; dl = s.lost - prev.lost; }
+  if (dr > 0) {
+    if (sess && lastRcvAt !== null) sess.gap = Math.max(sess.gap, s.tMs - lastRcvAt);
+    lastRcvAt = s.tMs;
+  }
+  const receiving = s.phase === "OK" || s.phase === "SKIP";
+  // loss over the last second (the first sample has no previous count to compare with)
+  if (!prev) lossWin = [];
+  else lossWin.push({ t: s.tMs, dr, dl });
+  while (lossWin.length && s.tMs - lossWin[0].t > 1000) lossWin.shift();
+  const sr = lossWin.reduce((a, b) => a + b.dr, 0), sl = lossWin.reduce((a, b) => a + b.dl, 0);
+  const loss = sr + sl > 0 ? 100 * sl / (sr + sl) : (receiving && lossWin.length > 2 ? 100 : null);
+  const span = lossWin.length > 1 ? (s.tMs - lossWin[0].t) / 1000 : 0;
+  const rate = span > 0.3 ? Math.round((sr - lossWin[0].dr) / span) : null;
+
+  if (sess) {
+    if (sess.rcv0 === null || s.rcv < sess.rcv0 || s.lost < sess.lost0) { sess.rcv0 = s.rcv; sess.lost0 = s.lost; }
+    sess.rcv = s.rcv - sess.rcv0; sess.lost = s.lost - sess.lost0;
+    if (receiving) { sess.rMin = Math.min(sess.rMin, s.rssi); sess.rSum += s.rssi; sess.rN++; }
+  }
+  // a CSV has no event lines: take them from the changes of the state
+  if (mode === "play" && prev) {
+    if (prev.receiving && !receiving) { if (sess) sess.drops++; addEvent("電波が途切れました (" + (PHASE[s.phase] || s.phase) + ")", "warn", s.time); }
+    if (!prev.receiving && receiving) addEvent("受信を始めました", "ok", s.time);
+    if (!prev.fs && s.fs) { if (sess) sess.fs++; addEvent("フェイルセーフ", "bad", s.time); }
+    if (prev.fs && !s.fs) addEvent("フェイルセーフから戻りました", "ok", s.time);
+  }
+  hist.push({ t: s.tMs / 1000, rssi: receiving ? s.rssi : null, loss, us: s.us });
+  while (hist.length && s.tMs / 1000 - hist[0].t > 900) hist.shift();
+  prev = { rcv: s.rcv, lost: s.lost, receiving, fs: s.fs };
+  Object.assign(s, { dr, dl, loss, rate, receiving });
+  return s;
+}
+
+// show one sample
+function render(s) {
+  if (s.fs) showBanner("フェイルセーフ", "bad");
+  else showBanner(PHASE[s.phase] || s.phase, s.receiving ? (s.loss !== null && s.loss >= 20 ? "warn" : "ok") : "warn");
+  setV("sRssi", s.rssi, "dBm", s.rssi >= -80 ? "ok" : s.rssi >= -90 ? "warn" : "bad");
+  if (s.loss === null) setV("sLoss", "—", "", "");
+  else setV("sLoss", s.loss.toFixed(s.loss < 10 ? 1 : 0), "%", s.loss < 5 ? "ok" : s.loss < 20 ? "warn" : "bad");
+  setV("sRate", s.rate === null ? "—" : s.rate, "/秒", "");
+  if (sess) showSession();
+  showSticks(s.us);
   needDraw = true;
 }
 function setV(id, v, unit, cls) {
@@ -375,28 +436,36 @@ function setV(id, v, unit, cls) {
   e.innerHTML = `${v}<span class="u">${unit}</span>`;
 }
 function showBanner(text, cls) { const b = $("banner"); b.textContent = text; b.className = cls; }
+function clearView() {
+  prev = null; lossWin = []; hist.length = 0; lastRcvAt = null; lastMonAt = 0;
+  for (const id of ["sRssi", "sLoss", "sRate", "sAge"]) setV(id, "—", "", "");
+  $("events").replaceChildren();
+  needDraw = true;
+}
 
 // time since the last packet / the monitor line (shown even when nothing arrives)
 setInterval(() => {
-  if (!link) { setV("sAge", "—", "", ""); return; }
-  const now = performance.now();
-  if (lastMonAt && now - lastMonAt > 1500) { showBanner("受信機から返事がありません", "bad"); }
-  if (!lastRcvAt) { setV("sAge", "—", "", ""); return; }
-  const a = (now - lastRcvAt) / 1000;
-  setV("sAge", a < 10 ? a.toFixed(1) : Math.round(a), "秒", a < 0.3 ? "ok" : a < 1 ? "warn" : "bad");
+  if (mode === "idle") { setV("sAge", "—", "", ""); return; }
+  const now = clk();
+  if (mode === "live" && lastMonAt && now - lastMonAt > 1500) showBanner("受信機から返事がありません", "bad");
   if (sess) $("tTime").textContent = fmtTime((now - sess.t0) / 1000);
+  if (lastRcvAt === null) { setV("sAge", "—", "", ""); return; }
+  const a = Math.max(0, now - lastRcvAt) / 1000;
+  setV("sAge", a < 10 ? a.toFixed(1) : Math.round(a), "秒", a < 0.3 ? "ok" : a < 1 ? "warn" : "bad");
 }, 200);
 
 // ---------------- session totals ----------------
-function resetSession() {
-  sess = { t0: performance.now(), rcv0: null, lost0: 0, rcv: 0, lost: 0, rMin: 0, rSum: 0, rN: 0, drops: 0, fs: 0, gap: 0,
+function resetSession(t0) {
+  sess = { t0, rcv0: null, lost0: 0, rcv: 0, lost: 0, rMin: Infinity, rSum: 0, rN: 0, drops: 0, fs: 0, gap: 0,
            tx: sess ? sess.tx : null, trim: sess ? sess.trim : null };
-  sess.rMin = Infinity;
-  lastRcvAt = 0;
   showSession();
 }
-$("resetSess").onclick = () => { resetSession(); addEvent("合計をリセットしました"); };
-function fmtTime(s) { s = Math.floor(s); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60; return (h ? h + ":" : "") + String(m).padStart(h ? 2 : 1, "0") + ":" + String(s % 60).padStart(2, "0"); }
+$("resetSess").onclick = () => {
+  if (mode === "idle") return;
+  resetSession(clk());
+  addEvent("合計をリセットしました", "", mode === "play" ? curPlayTime() : undefined);
+};
+function fmtTime(s) { s = Math.max(0, Math.floor(s)); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60; return (h ? h + ":" : "") + String(m).padStart(h ? 2 : 1, "0") + ":" + String(s % 60).padStart(2, "0"); }
 function showSession() {
   const s = sess;
   $("tRcv").textContent = s.rcv.toLocaleString();
@@ -433,67 +502,228 @@ function showSticks(us) {
   }
 }
 
-// ---------------- graph ----------------
+// channel check boxes for the graph (kept in the browser)
+let chOn = JSON.parse(localStorage.getItem("nrxGraphCh") || "[true,true,true,true,false,false,false,false]");
+for (let i = 0; i < 8; i++) {
+  $("chsel").insertAdjacentHTML("beforeend",
+    `<label><input type="checkbox" data-ch="${i}" ${chOn[i] ? "checked" : ""}><i style="background:${CH_COLOR[i]}"></i>CH${i + 1} ${i < 4 ? CH_NAME[i] : ""}</label>`);
+}
+$("chsel").addEventListener("change", e => {
+  const i = +e.target.dataset.ch;
+  chOn[i] = e.target.checked;
+  localStorage.setItem("nrxGraphCh", JSON.stringify(chOn));
+  needDraw = true;
+});
+
+// ---------------- graphs ----------------
 let needDraw = true;
 $("span").onchange = () => needDraw = true;
 function css(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
-function draw() {
-  requestAnimationFrame(draw);
-  if (!needDraw) return;
-  needDraw = false;
-  const c = $("graph"), dpr = window.devicePixelRatio || 1;
-  const W = c.clientWidth, H = c.clientHeight;
+function setupCanvas(c) {
+  const dpr = window.devicePixelRatio || 1, W = c.clientWidth, H = c.clientHeight;
   if (c.width !== Math.round(W * dpr) || c.height !== Math.round(H * dpr)) { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); }
   const g = c.getContext("2d");
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
   g.clearRect(0, 0, W, H);
-  const L = 34, R = 30, T = 6, B = 16, pw = W - L - R, ph = H - T - B;
-  const span = +$("span").value, tEnd = Date.now() / 1000, tStart = tEnd - span;
-  const x = t => L + (t - tStart) / span * pw;
-  const yR = r => T + (-20 - r) / 80 * ph;           // -20 .. -100 dBm
-  const yL = l => T + ph - l / 100 * ph;             // 0 .. 100 %
   g.font = "10px system-ui, sans-serif";
-  g.strokeStyle = css("--line"); g.fillStyle = css("--muted"); g.lineWidth = 1;
-  for (const r of [-20, -40, -60, -80, -100]) {
-    const y = Math.round(yR(r)) + .5;
-    g.beginPath(); g.moveTo(L, y); g.lineTo(L + pw, y); g.stroke();
-    g.textAlign = "right"; g.fillText(r, L - 4, y + 3);
-    g.textAlign = "left"; g.fillText(Math.round((-20 - r) / 80 * -100 + 100) + "%", L + pw + 4, y + 3);
-  }
-  g.textAlign = "center";
+  return { g, W, H };
+}
+function timeAxis(g, x, H, span, tEnd) {
+  g.fillStyle = css("--muted"); g.textAlign = "center";
   const step = span <= 60 ? 10 : span <= 300 ? 60 : 180;
-  for (let s = 0; s <= span; s += step) g.fillText(s === 0 ? "今" : `-${s >= 60 ? s / 60 + "分" : s + "秒"}`, x(tEnd - s), H - 3);
-  // loss bars
-  g.fillStyle = css("--bad");
-  g.globalAlpha = .55;
-  const bw = Math.max(1, pw / (span * 10));
-  for (const p of hist) if (p.t >= tStart && p.loss) g.fillRect(x(p.t) - bw / 2, yL(p.loss), bw, yL(0) - yL(p.loss));
-  g.globalAlpha = 1;
-  // RSSI line (breaks where nothing was received)
-  g.strokeStyle = css("--rssi"); g.lineWidth = 1.6; g.beginPath();
-  let pen = false;
-  for (const p of hist) {
-    if (p.t < tStart || p.rssi === null) { pen = false; continue; }
-    const X = x(p.t), Y = yR(Math.max(-100, Math.min(-20, p.rssi)));
-    if (pen) g.lineTo(X, Y); else g.moveTo(X, Y);
-    pen = true;
+  for (let s = 0; s <= span; s += step) {
+    let t;
+    if (mode === "play" && play.start !== null) {           // playback: the clock time of the record
+      const d = new Date(play.start + (tEnd - s) * 1000);
+      t = `${p2(d.getHours())}:${p2(d.getMinutes())}:${p2(d.getSeconds())}`;
+      if (s === 0) g.textAlign = "right"; else if (s + step > span) g.textAlign = "left"; else g.textAlign = "center";
+    } else t = s === 0 ? (mode === "play" ? "再生位置" : "今") : `-${s >= 60 ? s / 60 + "分" : s + "秒"}`;
+    g.fillText(t, x(tEnd - s), H - 3);
+    g.textAlign = "center";
   }
-  g.stroke();
+}
+function draw() {
+  requestAnimationFrame(draw);
+  if (!needDraw) return;
+  needDraw = false;
+  const span = +$("span").value;
+  const tEnd = mode === "idle" ? (hist.length ? hist[hist.length - 1].t : 0) : clk() / 1000, tStart = tEnd - span;
+  const L = 34, R = 30, T = 6, B = 16;
+
+  // RSSI and loss
+  {
+    const { g, W, H } = setupCanvas($("graph"));
+    const pw = W - L - R, ph = H - T - B;
+    const x = t => L + (t - tStart) / span * pw;
+    const yR = r => T + (-20 - r) / 80 * ph;           // -20 .. -100 dBm
+    const yL = l => T + ph - l / 100 * ph;             // 0 .. 100 %
+    g.strokeStyle = css("--line"); g.fillStyle = css("--muted"); g.lineWidth = 1;
+    for (const r of [-20, -40, -60, -80, -100]) {
+      const y = Math.round(yR(r)) + .5;
+      g.beginPath(); g.moveTo(L, y); g.lineTo(L + pw, y); g.stroke();
+      g.textAlign = "right"; g.fillText(r, L - 4, y + 3);
+      g.textAlign = "left"; g.fillText(Math.round(100 - (-20 - r) / 80 * 100) + "%", L + pw + 4, y + 3);
+    }
+    timeAxis(g, x, H, span, tEnd);
+    g.fillStyle = css("--bad"); g.globalAlpha = .55;
+    const bw = Math.max(1, pw / (span * 10));
+    for (const p of hist) if (p.t >= tStart && p.t <= tEnd && p.loss) g.fillRect(x(p.t) - bw / 2, yL(p.loss), bw, yL(0) - yL(p.loss));
+    g.globalAlpha = 1;
+    g.strokeStyle = css("--rssi"); g.lineWidth = 1.6; g.beginPath();
+    let pen = false;
+    for (const p of hist) {
+      if (p.t < tStart || p.t > tEnd || p.rssi === null) { pen = false; continue; }
+      const X = x(p.t), Y = yR(Math.max(-100, Math.min(-20, p.rssi)));
+      if (pen) g.lineTo(X, Y); else g.moveTo(X, Y);
+      pen = true;
+    }
+    g.stroke();
+  }
+
+  // channels (only when at least one is checked)
+  const c = $("chgraph");
+  c.classList.toggle("off", !chOn.some(v => v));
+  if (!chOn.some(v => v)) return;
+  {
+    const { g, W, H } = setupCanvas(c);
+    const pw = W - L - R, ph = H - T - B;
+    const x = t => L + (t - tStart) / span * pw;
+    const y = us => T + (2070 - us) / 1100 * ph;        // 970 .. 2070 us
+    g.strokeStyle = css("--line"); g.fillStyle = css("--muted"); g.lineWidth = 1;
+    for (const u of [1020, 1270, 1520, 1770, 2020]) {
+      const Y = Math.round(y(u)) + .5;
+      g.beginPath(); g.moveTo(L, Y); g.lineTo(L + pw, Y); g.stroke();
+      if (u % 500 === 20) { g.textAlign = "right"; g.fillText(u, L - 4, Y + 3); }
+    }
+    g.textAlign = "left"; g.fillText("µs", L + pw + 4, T + 8);
+    timeAxis(g, x, H, span, tEnd);
+    g.lineWidth = 1.5;
+    for (let i = 0; i < 8; i++) {
+      if (!chOn[i]) continue;
+      g.strokeStyle = CH_COLOR[i]; g.beginPath();
+      let pen = false;
+      for (const p of hist) {
+        if (p.t < tStart || p.t > tEnd) { pen = false; continue; }
+        const X = x(p.t), Y = y(Math.max(970, Math.min(2070, p.us[i])));
+        if (pen) g.lineTo(X, Y); else g.moveTo(X, Y);
+        pen = true;
+      }
+      g.stroke();
+    }
+  }
 }
 setInterval(() => needDraw = true, 500);   // keep the time axis moving
 window.addEventListener("resize", () => needDraw = true);
 requestAnimationFrame(draw);
 
+// ---------------- playback of a saved CSV ----------------
+$("openCsv").onclick = () => $("csvFile").click();
+$("csvFile").onchange = async () => {
+  const file = $("csvFile").files[0];
+  $("csvFile").value = "";
+  if (!file) return;
+  let lines = (await file.text()).replace(/^﻿/, "").split(/\r?\n/).filter(l => l.trim());
+  // first line "記録開始,2026-12-02 09:23:01.299" (files saved before 2026-12-02 do not have it)
+  let start = null;
+  const hi = lines.findIndex(l => l.startsWith("時刻,") || l.startsWith("経過秒,"));
+  for (const l of lines.slice(0, Math.max(0, hi))) if (l.startsWith("記録開始,")) start = parseDate(l.slice(5));
+  if (hi > 0) lines = lines.slice(hi);
+  const head = (lines[0] || "").split(",");
+  const col = name => head.indexOf(name);
+  const need = ["経過秒", "RSSI dBm", "受信数", "取りこぼし数", "状態", "フェイルセーフ", "CH1", "CH8"];
+  const miss = need.filter(n => col(n) < 0);
+  if (miss.length) { alert("このモニターで保存した CSV ではないようです (見つからない列: " + miss.join(", ") + ")"); return; }
+  const cT = col("時刻"), cE = col("経過秒"), cR = col("RSSI dBm"), cN = col("受信数"), cL = col("取りこぼし数"),
+        cP = col("状態"), cF = col("フェイルセーフ"), cC = col("CH1");
+  const rows = [];
+  for (let i = 1; i < lines.length; i++) {
+    const f = lines[i].split(",");
+    if (f.length < head.length) continue;
+    let t = parseFloat(f[cE]) * 1000;
+    if (!isFinite(t)) t = (rows.length ? rows[rows.length - 1].tMs : 0) + 100;
+    rows.push({ tMs: t, time: cT >= 0 ? f[cT] : "", rssi: +f[cR], rcv: +f[cN], lost: +f[cL], phase: f[cP], fs: f[cF] === "1",
+                us: f.slice(cC, cC + 8).map(Number) });
+  }
+  if (!rows.length) { alert("記録の行がありません"); return; }
+  // the elapsed time can go back (an older file): then use 0.1 s steps
+  for (let i = 1; i < rows.length; i++) if (rows[i].tMs < rows[i - 1].tMs) { rows.forEach((r, k) => r.tMs = k * 100); break; }
+  // the times shown follow the start date of the record
+  if (start !== null) for (const r of rows) r.time = timeText(new Date(start + r.tMs));
+  Object.assign(play, { rows, name: file.name, playing: false, start });
+  mode = "play";
+  setButtons();
+  $("player").classList.add("on");
+  $("sessTitle").textContent = "記録の初めからの合計";
+  $("seek").max = rows.length - 1;
+  $("connInfo").textContent = `再生: ${file.name} (` + (start !== null ? `記録開始 ${dateText(new Date(start))} ${timeText(new Date(start)).slice(0, 8)}、` : "") +
+    `${rows.length.toLocaleString()} 行、${fmtTime((rows[rows.length - 1].tMs - rows[0].tMs) / 1000)})`;
+  seekTo(0);
+};
+function curPlayTime() { const r = play.rows[Math.max(0, play.idx - 1)]; return r ? r.time : ""; }
+// go to row i: start again from the first row so that the totals and the graph are right
+function seekTo(i) {
+  const rows = play.rows;
+  i = Math.max(0, Math.min(rows.length - 1, i));
+  clearView();
+  sess = null; resetSession(rows[0].tMs);
+  play.vt = rows[0].tMs;
+  for (let k = 0; k <= i; k++) { play.vt = rows[k].tMs; processSample(rows[k]); }
+  play.idx = i + 1;
+  render(rows[i]);
+  showPlayPos();
+}
+function showPlayPos() {
+  const rows = play.rows, r = rows[Math.max(0, play.idx - 1)];
+  $("seek").value = play.idx - 1;
+  const day = play.start !== null ? dateText(new Date(play.start + r.tMs)) + " " : "";
+  $("playPos").textContent = `${day}${r.time || ""}  (${fmtTime((play.vt - rows[0].tMs) / 1000)} / ${fmtTime((rows[rows.length - 1].tMs - rows[0].tMs) / 1000)})`;
+}
+function setPlaying(on) {
+  play.playing = on;
+  play.last = performance.now();
+  $("playBtn").textContent = on ? "❚❚ 一時停止" : "▶ 再生";
+}
+$("playBtn").onclick = () => {
+  if (!play.playing && play.idx >= play.rows.length) seekTo(0);   // at the end: from the start again
+  setPlaying(!play.playing);
+};
+$("seek").oninput = () => seekTo(+$("seek").value);
+$("closePlay").onclick = () => {
+  setPlaying(false);
+  mode = "idle"; play.rows = [];
+  $("player").classList.remove("on");
+  $("sessTitle").textContent = "接続してからの合計";
+  $("connInfo").textContent = "未接続";
+  clearView(); showBanner("未接続", "");
+  setButtons();
+};
+setInterval(() => {
+  if (mode !== "play" || !play.playing) return;
+  const now = performance.now();
+  play.vt += (now - play.last) * +$("speed").value;
+  play.last = now;
+  const rows = play.rows;
+  let last = null;
+  while (play.idx < rows.length && rows[play.idx].tMs <= play.vt) last = processSample(rows[play.idx++]);
+  // a long pause in the record (the receiver was disconnected): jump over it
+  if (play.idx < rows.length && rows[play.idx].tMs - play.vt > 5000) play.vt = rows[play.idx].tMs - 100;
+  if (last) render(last);
+  if (play.idx >= rows.length) { setPlaying(false); play.vt = rows[rows.length - 1].tMs; }
+  showPlayPos();
+  needDraw = true;
+}, 50);
+
 // ---------------- events, alarm, screen ----------------
-function addEvent(text, cls) {
+function addEvent(text, cls, time) {
   const li = document.createElement("li");
-  const d = new Date();
-  li.innerHTML = `<time>${d.toLocaleTimeString("ja-JP", { hour12: false })}</time><span class="${cls || ""}"></span>`;
+  const tm = time !== undefined ? String(time).replace(/\.\d+$/, "") : new Date().toLocaleTimeString("ja-JP", { hour12: false });
+  li.innerHTML = `<time></time><span class="${cls || ""}"></span>`;
+  li.firstChild.textContent = tm;
   li.lastChild.textContent = text;
   const ul = $("events");
   ul.prepend(li);
   while (ul.children.length > 200) ul.lastChild.remove();
-  rawPush("# " + text);
+  if (mode !== "play") rawPush("# " + text);
 }
 $("clearEv").onclick = () => $("events").replaceChildren();
 let audio = null;
@@ -537,8 +767,9 @@ function download(name, parts, type) {
   setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 }
 $("saveCsv").onclick = () => {
-  const head = ["時刻", "経過秒", "RSSI dBm", "受信数", "取りこぼし数", "受信 (0.1 秒)", "取りこぼし (0.1 秒)", "状態", "フェイルセーフ", "CH1", "CH2", "CH3", "CH4", "CH5", "CH6", "CH7", "CH8"];
-  const body = [head, ...rec].map(r => r.join(",")).join("\r\n") + "\r\n";
+  // first line: the date and time of 経過秒 0, then the table
+  const d = new Date(recStart);
+  const body = `記録開始,${dateText(d)} ${timeText(d)}\r\n` + [CSV_HEAD, ...rec].map(r => r.join(",")).join("\r\n") + "\r\n";
   download(`NRX01_monitor_${stamp()}.csv`, ["﻿", body], "text/csv");
 };
 $("saveLog").onclick = () => download(`NRX01_log_${stamp()}.txt`, [rawAll.join("\r\n") + "\r\n"], "text/plain");
