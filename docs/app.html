@@ -78,7 +78,7 @@
     <button id="bind" disabled>バインド (bind)</button>
     <button id="info" disabled>情報 (info)</button>
     <button id="stop" disabled>記録停止 (stop)</button>
-    <button id="dump" class="primary" disabled>ログを保存 (dump)</button>
+    <button id="dump" class="primary" disabled>ブラックボックスを保存 (.bbl)</button>
     <button id="erase" disabled>全消去 (erase)</button>
   </div>
 
@@ -87,7 +87,12 @@
     <progress id="prog" max="1" value="0"></progress>
   </div>
 
-  <div class="card"><pre id="log"></pre></div>
+  <div class="card">
+    <p class="label">ログ（受信機から来た行。画面には最後の 400 行）</p>
+    <button id="saveLog" disabled>ログを保存 (.txt)</button>
+    <button id="clearLog" disabled>ログを消す</button>
+    <pre id="log"></pre>
+  </div>
 </main>
 <script>
 const $ = id => document.getElementById(id);
@@ -101,7 +106,33 @@ let rx = new Uint8Array(0);            // bytes received and not yet consumed
 let mode = "text";                     // "text" | "binary"
 let want = 0, got = [], gotLen = 0, t0 = 0;
 
-function logText(s) { const l = $("log"); l.textContent += s; l.scrollTop = l.scrollHeight; }
+// The receiver sends a status line every 0.5 s: keep only the last LOG_MAX lines and redraw at most
+// once per frame, so the page stays light however long it is open (it froze after a long session).
+const LOG_MAX = 400;
+let logLines = [], logPart = "", logPending = false;
+const ALL_MAX = 200000;                  // lines kept for saving (about 28 h of 0.5 s status lines)
+let allLog = [];
+function logText(s) {
+  const parts = (logPart + s).split("\n");
+  logPart = parts.pop();                 // an unfinished line stays until its end arrives
+  logLines.push(...parts);
+  if (logLines.length > LOG_MAX) logLines.splice(0, logLines.length - LOG_MAX);
+  // everything for "ログを保存 (.txt)", with the time each line arrived
+  const ts = new Date().toLocaleTimeString("ja-JP", { hour12: false }) + "." + String(new Date().getMilliseconds()).padStart(3, "0");
+  for (const p of parts) allLog.push(ts + "  " + p);
+  if (allLog.length > ALL_MAX) allLog.splice(0, allLog.length - ALL_MAX);
+  $("saveLog").disabled = $("clearLog").disabled = allLog.length === 0;
+  if (!logPending) {
+    logPending = true;
+    requestAnimationFrame(() => {
+      logPending = false;
+      const l = $("log");
+      const atEnd = l.scrollTop + l.clientHeight >= l.scrollHeight - 20;   // do not jump while the user scrolls back
+      l.textContent = logLines.join("\n") + (logPart ? "\n" + logPart : "");
+      if (atEnd) l.scrollTop = l.scrollHeight;
+    });
+  }
+}
 function setConnected(on, label) {
   for (const id of ["bind", "info", "stop", "dump", "erase", "disconnect", "monitor", "padOn", "padOff"]) $(id).disabled = !on;
   $("connectUsb").disabled = $("connectBle").disabled = on;
@@ -170,13 +201,14 @@ function onBytes(value) { rx = append(rx, value); handle(); }
 
 async function send(cmd) { if (link) await link.send(cmd + "\n"); }
 
+const decoder = new TextDecoder();
 function handle() {
   for (;;) {
     if (mode === "text") {
       const nl = rx.indexOf(10);
       if (nl < 0) return;
-      const line = new TextDecoder().decode(rx.slice(0, nl)).replace(/\r$/, "");
-      rx = rx.slice(nl + 1);
+      const line = decoder.decode(rx.subarray(0, nl)).replace(/\r$/, "");
+      rx = rx.subarray(nl + 1);          // a view, no copy (many short lines arrive)
       const m = line.match(/^BBL BEGIN (\d+)$/);
       if (m) {
         want = +m[1]; got = []; gotLen = 0; mode = "binary"; t0 = performance.now();
@@ -306,11 +338,25 @@ $("padOff").onclick = () => {
               (ble ? "この Bluetooth の接続も切れます。" : "") +
               "オンに戻すときは USB でつないでください。よろしいですか？")) send("pad 0");
 };
+$("saveLog").onclick = () => {
+  const d = new Date(), p = n => String(n).padStart(2, "0");
+  const name = `NRX01_log_${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}.txt`;
+  const blob = new Blob([allLog.join("\r\n") + "\r\n"], { type: "text/plain" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  $("status").textContent = `ログを保存しました: ${name}（${allLog.length} 行）`;
+};
+$("clearLog").onclick = () => {
+  allLog = []; logLines = []; logPart = "";
+  $("log").textContent = "";
+  $("saveLog").disabled = $("clearLog").disabled = true;
+};
 $("dump").onclick = () => {
   if (monitoring) setMonitor(false);   // the monitor lines would get mixed into the log data
   $("status").textContent = link && link.kind === "ble"
-    ? "ログを要求しています…（Bluetooth は USB より時間がかかります）"
-    : "ログを要求しています…";
+    ? "ブラックボックスのデータを要求しています…（Bluetooth は USB より時間がかかります）"
+    : "ブラックボックスのデータを要求しています…";
   send("dump");
 };
 $("erase").onclick = () => {
