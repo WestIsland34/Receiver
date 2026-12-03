@@ -29,6 +29,15 @@
   /* playback of a saved CSV */
   #player { display:none; margin-top:10px; padding-top:10px; border-top:1px solid var(--line); }
   #player.on { display:block; }
+  .fstate { font-size:14px; margin:0 0 10px; }
+  .fstate.rec { color:var(--bad); font-weight:700; }
+  #fUsed { font-size:13px; color:var(--muted); font-weight:400; }
+  #fProg { font-size:13px; color:var(--muted); margin-top:8px; }
+  #fProg:empty { display:none; }
+  #fLogs { list-style:none; padding:0; margin:8px 0 0; }
+  #fLogs li { display:flex; flex-wrap:wrap; align-items:center; gap:6px 12px; padding:6px 0; border-top:1px solid var(--line); font-size:14px; }
+  #fLogs li span { flex:1 1 220px; }
+  #fLogs li small { color:var(--muted); }
   #seek { width:100%; margin:8px 0 2px; accent-color:var(--acc); }
   #playPos { font-size:13px; color:var(--muted); font-variant-numeric:tabular-nums; }
 
@@ -108,6 +117,8 @@
           <option value="5">5 倍</option><option value="10">10 倍</option><option value="30">30 倍</option>
         </select>
         <button id="closePlay" class="small">再生を終わる</button>
+        <button id="playCsv" class="small" hidden>PC に保存 (CSV)</button>
+        <button id="playBbl" class="small" hidden>PC に保存 (.bbl)</button>
       </div>
       <input type="range" id="seek" min="0" max="0" value="0">
       <div id="playPos">—</div>
@@ -176,8 +187,8 @@
   <div class="card">
     <p class="label"><span>記録 (0.1 秒ごと)</span><span id="recN">0 行</span></p>
     <div class="row">
-      <button id="saveCsv" disabled>記録を保存 (CSV)</button>
-      <button id="saveLog" disabled>受信機のログを保存 (.txt)</button>
+      <button id="saveCsv" disabled>記録を PC に保存 (CSV)</button>
+      <button id="saveLog" disabled>受信機から来た行を PC に保存 (.txt)</button>
     </div>
     <details>
       <summary>受信機から来た行 (最後の 200 行)</summary>
@@ -185,13 +196,27 @@
     </details>
   </div>
 
+  <div class="card">
+    <p class="label"><span>受信機の記録 (XIAO の Flash)</span><span id="fUsed"></span></p>
+    <div id="fState" class="fstate">受信機につなぐと使えます</div>
+    <div class="row">
+      <button id="fStart" disabled>● 記録開始</button>
+      <button id="fStop" disabled>■ 記録停止</button>
+      <button id="fList" disabled>記録の一覧を読む</button>
+      <button id="fErase" class="small" disabled>全部消す</button>
+    </div>
+    <div id="fProg"></div>
+    <ul id="fLogs"></ul>
+  </div>
+
   <details class="card">
     <summary>使い方</summary>
     <p><b>パソコン</b>: Chrome か Edge で開きます。USB でも Bluetooth でもつなげます。</p>
     <p><b>Android</b>: Chrome で開きます。Bluetooth でつなぎます。USB は Chrome が USB シリアルに対応している機種なら、OTG ケーブルでつなげます。</p>
     <p><b>iPhone / iPad</b>: Safari は Bluetooth も USB も使えません。Bluefy という無料のブラウザで開くと Bluetooth でつなげます。</p>
-    <p><b>Bluetooth</b>: 受信機の電源を入れてから 60 秒以内につないでください (何もつながらないまま 60 秒たつと受信機の Bluetooth は止まります)。ゲームパッドモードがオフのときは Bluetooth が止まっているので、USB でつないで <code>pad 1</code> にしてください。</p>
-    <p><b>記録の再生</b>: 「記録を保存 (CSV)」で保存したファイルを「記録 (CSV) を開いて再生」で開くと、そのときの画面をもう一度見られます。速さを変えたり、つまみで好きな時刻へ動かしたりできます。受信機につないでいる間は使えません (切断してから開いてください)。どのブラウザでも使えます。</p>
+    <p><b>Bluetooth</b>: 受信機の電源を入れてから 60 秒以内につないでください (何もつながらないまま 60 秒たつと受信機の Bluetooth は止まります)。止まったあとは、XIAO の基板を指で軽くはじく (デコピン) と、また 60 秒間つなげるようになります。ゲームパッドモードがオフのときは Bluetooth が止まっているので、USB でつないで <code>pad 1</code> にしてください。</p>
+    <p><b>記録の再生</b>: 「記録を PC に保存 (CSV)」で保存したファイルを「記録 (CSV) を開いて再生」で開くと、そのときの画面をもう一度見られます。速さを変えたり、つまみで好きな時刻へ動かしたりできます。受信機につないでいる間は使えません (切断してから開いてください)。どのブラウザでも使えます。</p>
+    <p><b>受信機の記録 (XIAO の Flash)</b>: 「記録開始」を押すと、受信機が自分の Flash (4 MB) に 0.1 秒ごとの受信状態を書き始めます。始めたあとは Web アプリを閉じても、つなぐのをやめても記録は続きます (「記録停止」か電源を切るまで)。記録を始めると、受信機は Bluetooth を止めます (飛ばしている間に電波を出さないため)。止まったあとは、基板を指ではじくと 60 秒つなげます。1 時間で約 0.8 MB、全部で 4〜5 時間くらい入ります。「記録の一覧を読む」→「読み込んで再生」で、受信機から読み出してグラフで見られます (読み込んでいる間も、受信機は受信と記録を続けます)。読み込んだ記録は、再生欄の「PC に保存 (CSV)」「PC に保存 (.bbl)」でパソコンに保存できます (.bbl は Betaflight の Blackbox Explorer で開けます)。いっぱいになったら「全部消す」(約 30 秒) で空けてください。</p>
     <p>受信機の XIAO の電波 (Bluetooth) は CC2500 と同じ 2.4 GHz です。飛ばすときの本当の受信状態は、Bluetooth を止めた状態とは少し違うことがあります。</p>
   </details>
 </main>
@@ -219,30 +244,39 @@ const hist = [];            // {t (s), rssi, loss, us} for the graphs (up to 15 
 let rec = [], recT0 = null, recStart = null;   // CSV rows of the live monitor, clock and date of the first row
 let raw = [], rawAll = [];
 let sess = null;
-const play = { rows: [], idx: 0, vt: 0, playing: false, last: 0, name: "", start: null };   // start: date of 経過秒 0 (ms)
+const play = { rows: [], idx: 0, vt: 0, playing: false, last: 0, name: "", start: null, bytes: null };   // start: date of 経過秒 0 (ms)
+const waiters = [];         // [{test, collect, resolve, reject, timer}]: replies a command waits for
+const flash = { known: false, logging: false, used: 0, size: 0, full: false, busy: false, cancel: false, logs: [] };   // the receiver's flash log
 
 // the time line of the samples (ms): the real clock when live, the position in the file when playing
 const clk = () => mode === "play" ? play.vt : performance.now();
 
 // ---------------- connection ----------------
 function setButtons() {
-  const busy = mode !== "idle";
-  $("connectUsb").disabled = $("connectBle").disabled = $("openCsv").disabled = busy;
-  $("disconnect").disabled = mode !== "live";
+  // a record read from the receiver's flash is played while the receiver stays connected
+  $("connectUsb").disabled = $("connectBle").disabled = !!link || mode !== "idle";
+  $("openCsv").disabled = mode !== "idle";
+  $("disconnect").disabled = !link;
+  showFlash();
 }
 function setConnected(on, text) {
-  $("connInfo").textContent = text;
   if (on) {
+    $("connInfo").textContent = text;
     mode = "live";
     clearView();
     resetSession(performance.now());
     addEvent(text);
-    // ask the bound transmitter and the frequency trim, then start the monitor lines
-    send("info"); send("fsctrl0"); send("mon 1");
+    // ask the bound transmitter, the frequency trim and the flash log state, then start the monitor lines
+    send("info"); send("fsctrl0"); send("log"); send("mon 1");
     wake(true);
   } else {
-    if (link) addEvent("切断しました");
-    link = null; prev = null; mode = "idle";
+    if (link && mode !== "play") addEvent("切断しました");
+    link = null; prev = null;
+    for (const w of waiters.splice(0)) { clearTimeout(w.timer); w.reject(new Error("切断しました")); }
+    flash.logs = []; flash.known = false;
+    if (mode === "play") { setButtons(); return; }   // keep playing what was read
+    $("connInfo").textContent = text;
+    mode = "idle";
     showBanner("未接続", "");
     wake(false);
   }
@@ -293,7 +327,7 @@ $("connectBle").onclick = async () => {
   }
   let device;
   try {
-    device = await navigator.bluetooth.requestDevice({ filters: [{ namePrefix: "NRX01" }], optionalServices: [BLE_SVC] });
+    device = await navigator.bluetooth.requestDevice({ filters: [{ namePrefix: "NRX01" }, { namePrefix: "SBUS" }], optionalServices: [BLE_SVC] });
   } catch (e) { if (!/cancel/i.test(e.message)) addEvent("Bluetooth: " + e.message); return; }
   $("connInfo").textContent = "Bluetooth に接続しています…";
   try {
@@ -339,9 +373,29 @@ function onText(s) {
   for (let l of lines) { l = l.replace(/\r$/, ""); if (l) onLine(l); }
 }
 function onLine(line) {
-  if (line.startsWith("M ")) { const f = line.split(" "); if (f.length >= 14) onMonitor(f); return; }
+  if (line.startsWith("M ")) { const f = line.split(" "); if (mode === "live" && f.length >= 14) onMonitor(f); return; }
+  // replies a command is waiting for (flash log list / read)
+  for (let i = 0; i < waiters.length; i++) {
+    const w = waiters[i];
+    if (w.collect && w.collect(line)) { w.restart(); return; }   // the time limit counts from the last line
+    if (w.test(line)) { waiters.splice(i, 1); clearTimeout(w.timer); w.resolve(line); return; }
+  }
+  if (line.startsWith("D ")) return;                 // a late reply of "log read"
   rawPush(line);
   let m;
+  if ((m = line.match(/^log: logging (\d) used (\d+) size (\d+) full (\d)/))) {
+    Object.assign(flash, { known: true, logging: m[1] === "1", used: +m[2], size: +m[3], full: m[4] === "1" });
+    showFlash(); return;
+  }
+  if (line.startsWith("log: started")) {
+    addEvent("受信機の Flash に記録を始めました。記録中は受信機の Bluetooth を止めます (基板を指ではじくと 60 秒つなげます)", "ok");
+    return;
+  }
+  if (line === "log: stopped") { addEvent("受信機の Flash への記録を止めました"); return; }
+  if (line.startsWith("log: ")) { addEvent("Flash の記録: " + line.slice(5), "warn"); return; }
+  if (mode === "play") return;                       // playing a record: the live events are not shown
+  if (line.startsWith("tap: bluetooth on")) { addEvent("デコピンで Bluetooth をオンにしました (60 秒)", "ok"); return; }
+  if (line.startsWith("tap: bluetooth is off")) { addEvent("デコピンを感じましたが、ゲームパッドモードがオフなので Bluetooth はオンになりません", "warn"); return; }
   if (/^\s*\d{3,4}( +\d{3,4}){7} r-?\d+ n\d+ l\d+ /.test(line)) return;   // the 0.5 s status line
   if ((m = line.match(/tx ([0-9A-F]{4})/)) && line.includes("flash")) { setTx(m[1]); return; }
   if ((m = line.match(/^fsctrl0 (-?\d+)/))) { setTrim(+m[1]); return; }
@@ -366,15 +420,15 @@ function parseDate(s) {   // "2026-12-02 09:23:01.299"
   return m ? new Date(+m[1], m[2] - 1, +m[3], +m[4], +m[5], +m[6], m[7] ? Math.round(+("0." + m[7]) * 1000) : 0).getTime() : null;
 }
 
-// live: "M ch1..ch8 rssi rcv lost phase fs" every 100 ms
+// live: "M ch1..ch8 rssi rcv lost phase fs" every 100 ms (rssi "x" = none: the S.BUS tester)
 function onMonitor(f) {
   const now = performance.now();
   lastMonAt = now;
-  const s = { tMs: now, time: timeText(new Date()), us: f.slice(1, 9).map(Number), rssi: +f[9], rcv: +f[10], lost: +f[11],
+  const s = { tMs: now, time: timeText(new Date()), us: f.slice(1, 9).map(Number), rssi: f[9] === "x" ? null : +f[9], rcv: +f[10], lost: +f[11],
               phase: f[12], fs: f[13] === "1" };
   processSample(s);
   if (recT0 === null) { recT0 = now; recStart = Date.now(); }
-  rec.push([s.time, ((now - recT0) / 1000).toFixed(1), s.rssi, s.rcv, s.lost, s.dr, s.dl, s.phase, s.fs ? 1 : 0, ...s.us]);
+  rec.push([s.time, ((now - recT0) / 1000).toFixed(1), s.rssi === null ? "" : s.rssi, s.rcv, s.lost, s.dr, s.dl, s.phase, s.fs ? 1 : 0, ...s.us]);
   if (rec.length > 400000) rec.splice(0, 100000);
   $("recN").textContent = rec.length + " 行";
   $("saveCsv").disabled = false;
@@ -402,7 +456,7 @@ function processSample(s) {
   if (sess) {
     if (sess.rcv0 === null || s.rcv < sess.rcv0 || s.lost < sess.lost0) { sess.rcv0 = s.rcv; sess.lost0 = s.lost; }
     sess.rcv = s.rcv - sess.rcv0; sess.lost = s.lost - sess.lost0;
-    if (receiving) { sess.rMin = Math.min(sess.rMin, s.rssi); sess.rSum += s.rssi; sess.rN++; }
+    if (receiving && s.rssi !== null) { sess.rMin = Math.min(sess.rMin, s.rssi); sess.rSum += s.rssi; sess.rN++; }
   }
   // a CSV has no event lines: take them from the changes of the state
   if (mode === "play" && prev) {
@@ -411,7 +465,7 @@ function processSample(s) {
     if (!prev.fs && s.fs) { if (sess) sess.fs++; addEvent("フェイルセーフ", "bad", s.time); }
     if (prev.fs && !s.fs) addEvent("フェイルセーフから戻りました", "ok", s.time);
   }
-  hist.push({ t: s.tMs / 1000, rssi: receiving ? s.rssi : null, loss, us: s.us });
+  hist.push({ t: s.tMs / 1000, rssi: receiving && s.rssi !== null ? s.rssi : null, loss, us: s.us });
   while (hist.length && s.tMs / 1000 - hist[0].t > 900) hist.shift();
   prev = { rcv: s.rcv, lost: s.lost, receiving, fs: s.fs };
   Object.assign(s, { dr, dl, loss, rate, receiving });
@@ -422,7 +476,8 @@ function processSample(s) {
 function render(s) {
   if (s.fs) showBanner("フェイルセーフ", "bad");
   else showBanner(PHASE[s.phase] || s.phase, s.receiving ? (s.loss !== null && s.loss >= 20 ? "warn" : "ok") : "warn");
-  setV("sRssi", s.rssi, "dBm", s.rssi >= -80 ? "ok" : s.rssi >= -90 ? "warn" : "bad");
+  if (s.rssi === null) setV("sRssi", "—", "", "");              // S.BUS tester: no RSSI
+  else setV("sRssi", s.rssi, "dBm", s.rssi >= -80 ? "ok" : s.rssi >= -90 ? "warn" : "bad");
   if (s.loss === null) setV("sLoss", "—", "", "");
   else setV("sLoss", s.loss.toFixed(s.loss < 10 ? 1 : 0), "%", s.loss < 5 ? "ok" : s.loss < 20 ? "warn" : "bad");
   setV("sRate", s.rate === null ? "—" : s.rate, "/秒", "");
@@ -447,7 +502,7 @@ function clearView() {
 setInterval(() => {
   if (mode === "idle") { setV("sAge", "—", "", ""); return; }
   const now = clk();
-  if (mode === "live" && lastMonAt && now - lastMonAt > 1500) showBanner("受信機から返事がありません", "bad");
+  if (mode === "live" && !flash.busy && lastMonAt && now - lastMonAt > 1500) showBanner("受信機から返事がありません", "bad");
   if (sess) $("tTime").textContent = fmtTime((now - sess.t0) / 1000);
   if (lastRcvAt === null) { setV("sAge", "—", "", ""); return; }
   const a = Math.max(0, now - lastRcvAt) / 1000;
@@ -641,24 +696,31 @@ $("csvFile").onchange = async () => {
     if (f.length < head.length) continue;
     let t = parseFloat(f[cE]) * 1000;
     if (!isFinite(t)) t = (rows.length ? rows[rows.length - 1].tMs : 0) + 100;
-    rows.push({ tMs: t, time: cT >= 0 ? f[cT] : "", rssi: +f[cR], rcv: +f[cN], lost: +f[cL], phase: f[cP], fs: f[cF] === "1",
+    rows.push({ tMs: t, time: cT >= 0 ? f[cT] : "", rssi: f[cR] === "" || f[cR] === undefined ? null : +f[cR], rcv: +f[cN], lost: +f[cL], phase: f[cP], fs: f[cF] === "1",
                 us: f.slice(cC, cC + 8).map(Number) });
   }
   if (!rows.length) { alert("記録の行がありません"); return; }
   // the elapsed time can go back (an older file): then use 0.1 s steps
   for (let i = 1; i < rows.length; i++) if (rows[i].tMs < rows[i - 1].tMs) { rows.forEach((r, k) => r.tMs = k * 100); break; }
-  // the times shown follow the start date of the record
-  if (start !== null) for (const r of rows) r.time = timeText(new Date(start + r.tMs));
-  Object.assign(play, { rows, name: file.name, playing: false, start });
+  startPlayback(rows, file.name, start, null);
+};
+// rows: [{tMs, time, rssi, rcv, lost, phase, fs, us[8]}]; bytes: the .bbl read from the receiver (or null)
+function startPlayback(rows, name, start, bytes) {
+  // the times shown follow the start date of the record (without one: the time from the start)
+  for (const r of rows) r.time = start !== null ? timeText(new Date(start + r.tMs)) : (r.time || fmtTime((r.tMs - rows[0].tMs) / 1000));
+  Object.assign(play, { rows, name, playing: false, start, bytes });
+  setPlaying(false);
+  if (mode === "live" && link) send("mon 0");      // connected: the live lines stop while playing
   mode = "play";
   setButtons();
   $("player").classList.add("on");
+  $("playCsv").hidden = $("playBbl").hidden = !bytes;
   $("sessTitle").textContent = "記録の初めからの合計";
   $("seek").max = rows.length - 1;
-  $("connInfo").textContent = `再生: ${file.name} (` + (start !== null ? `記録開始 ${dateText(new Date(start))} ${timeText(new Date(start)).slice(0, 8)}、` : "") +
+  $("connInfo").textContent = `再生: ${name} (` + (start !== null ? `記録開始 ${dateText(new Date(start))} ${timeText(new Date(start)).slice(0, 8)}、` : "") +
     `${rows.length.toLocaleString()} 行、${fmtTime((rows[rows.length - 1].tMs - rows[0].tMs) / 1000)})`;
   seekTo(0);
-};
+}
 function curPlayTime() { const r = play.rows[Math.max(0, play.idx - 1)]; return r ? r.time : ""; }
 // go to row i: start again from the first row so that the totals and the graph are right
 function seekTo(i) {
@@ -690,13 +752,34 @@ $("playBtn").onclick = () => {
 $("seek").oninput = () => seekTo(+$("seek").value);
 $("closePlay").onclick = () => {
   setPlaying(false);
-  mode = "idle"; play.rows = [];
+  play.rows = []; play.bytes = null;
   $("player").classList.remove("on");
   $("sessTitle").textContent = "接続してからの合計";
-  $("connInfo").textContent = "未接続";
-  clearView(); showBanner("未接続", "");
+  clearView();
+  if (link) {                                      // still connected: back to the live monitor
+    mode = "live";
+    $("connInfo").textContent = link.kind === "ble" ? "Bluetooth でつながっています" : "USB でつながっています";
+    resetSession(performance.now());
+    send("mon 1");
+  } else {
+    mode = "idle";
+    $("connInfo").textContent = "未接続";
+    showBanner("未接続", "");
+    wake(false);
+  }
   setButtons();
 };
+$("playCsv").onclick = () => {
+  const rows = play.rows, start = play.start;
+  const out = rows.map((r, i) => {
+    const p = rows[i - 1];
+    const dr = p && r.rcv >= p.rcv ? r.rcv - p.rcv : 0, dl = p && r.lost >= p.lost ? r.lost - p.lost : 0;
+    return [r.time, ((r.tMs - rows[0].tMs) / 1000).toFixed(1), r.rssi === null ? "" : r.rssi, r.rcv, r.lost, dr, dl, r.phase, r.fs ? 1 : 0, ...r.us];
+  });
+  const first = start !== null ? `記録開始,${dateText(new Date(start))} ${timeText(new Date(start))}\r\n` : "";
+  download(play.name.replace(/\.bbl$/, "") + ".csv", ["﻿", first + [CSV_HEAD, ...out].map(r => r.join(",")).join("\r\n") + "\r\n"], "text/csv");
+};
+$("playBbl").onclick = () => play.bytes && download(play.name, [play.bytes], "application/octet-stream");
 setInterval(() => {
   if (mode !== "play" || !play.playing) return;
   const now = performance.now();
@@ -712,6 +795,220 @@ setInterval(() => {
   showPlayPos();
   needDraw = true;
 }, 50);
+
+// ---------------- the receiver's flash log (firmware 1.2: "log start/stop/list/read") ----------------
+// wait for a line for which test(line) is true; collect(line) may take other lines on the way (true = taken)
+function waitLine(test, ms, collect) {
+  return new Promise((resolve, reject) => {
+    const w = { test, collect, resolve, reject };
+    w.restart = () => {
+      clearTimeout(w.timer);
+      w.timer = setTimeout(() => { const i = waiters.indexOf(w); if (i >= 0) waiters.splice(i, 1); reject(new Error("受信機から返事がありません")); }, ms);
+    };
+    w.restart();
+    waiters.push(w);
+  });
+}
+const kb = n => n >= 1048576 ? (n / 1048576).toFixed(2) + " MB" : Math.max(1, Math.round(n / 1024)) + " KB";
+function showFlash() {
+  const live = !!link && mode === "live", f = flash;
+  const st = $("fState");
+  if (!link) { st.textContent = "受信機につなぐと使えます"; st.className = "fstate"; $("fUsed").textContent = ""; }
+  else if (!f.known) { st.textContent = "受信機の Flash の状態を確かめています… (返事がなければ、受信機のファームウェアが古い可能性があります)"; st.className = "fstate"; }
+  else {
+    st.textContent = f.logging ? "● 記録中" : f.full ? "Flash がいっぱいです (「全部消す」で空けてください)" : "記録していません";
+    st.className = "fstate" + (f.logging || f.full ? " rec" : "");
+    $("fUsed").textContent = f.size ? `使用 ${kb(f.used)} / ${kb(f.size)} (${(100 * f.used / f.size).toFixed(1)}%)` : "Flash がありません";
+  }
+  const ok = live && f.known && !f.busy && f.size > 0;
+  $("fStart").disabled = !ok || f.logging || f.full;
+  $("fStop").disabled = !ok || !f.logging;
+  $("fList").disabled = !ok;
+  $("fErase").disabled = !ok || f.logging;
+  for (const b of document.querySelectorAll("#fLogs button")) b.disabled = !ok;
+  if (!link) $("fLogs").replaceChildren();
+}
+$("fStart").onclick = () => send("log start " + Math.floor(Date.now() / 1000));   // the date of the record = this PC / phone's clock
+$("fStop").onclick = async () => { send("log stop"); try { await waitLine(l => l.startsWith("log: logging"), 5000); } catch {} listLogs(); };
+$("fList").onclick = () => listLogs();
+$("fErase").onclick = async () => {
+  if (!confirm("受信機の Flash の記録を全部消します。元に戻せません。\n(約 30 秒かかります。その間、受信機は受信を止めます)")) return;
+  flash.busy = true; showFlash();
+  $("fProg").textContent = "消しています… (約 30 秒)";
+  send("erase yes");
+  try { await waitLine(l => /erased in/.test(l), 120000); addEvent("受信機の Flash を全部消しました", "ok"); }
+  catch (e) { addEvent("消せませんでした: " + e.message, "bad"); }
+  flash.busy = false; $("fProg").textContent = "";
+  flash.logs = []; $("fLogs").replaceChildren();
+  send("log");
+};
+async function listLogs() {
+  if (!link || flash.busy) return;
+  flash.busy = true; showFlash();
+  $("fProg").textContent = "一覧を読んでいます…";
+  const logs = [];
+  try {
+    send("log");
+    send("log list");
+    await waitLine(l => l === "log list end", 15000, l => {
+      const m = l.match(/^L (\d+) (\d+) (\d+) (\d+)/);
+      if (m) { logs.push({ no: +m[1], addr: +m[2], size: +m[3], start: +m[4] ? +m[4] * 1000 : null }); return true; }
+      return /^log list \d+/.test(l);
+    });
+    flash.logs = logs;
+    $("fProg").textContent = logs.length ? "" : "記録はありません";
+  } catch (e) { $("fProg").textContent = "一覧を読めませんでした: " + e.message; }
+  flash.busy = false;
+  const ul = $("fLogs");
+  ul.replaceChildren();
+  logs.slice().reverse().forEach((g, i) => {        // newest first
+    const li = document.createElement("li");
+    const d = g.start !== null ? new Date(g.start) : null;
+    const now = i === 0 && flash.logging;
+    li.innerHTML = `<span><b></b> <small></small></span><button class="small">読み込んで再生</button>`;
+    li.querySelector("b").textContent = `No.${g.no}  ` + (d ? `${dateText(d)} ${timeText(d).slice(0, 8)}` : "日時なし");
+    li.querySelector("small").textContent = `${kb(g.size)}` + (now ? "  (記録中: 今までの分)" : "");
+    li.querySelector("button").onclick = () => readLog(g);
+    ul.append(li);
+  });
+  showFlash();
+}
+async function readLog(g) {
+  if (!link || flash.busy || mode !== "live") return;
+  if (!g.size) { alert("この記録は空です"); return; }
+  flash.busy = true; flash.cancel = false; showFlash();
+  // 2026-12-03: the monitor lines keep coming while reading (the receiver keeps receiving; ~0.6 KB/s)
+  const buf = new Uint8Array(g.size);
+  const t0 = performance.now();
+  let got = 0, err = null;
+  const prog = $("fProg");
+  prog.innerHTML = `<span></span> <button class="small">中止</button>`;
+  prog.querySelector("button").onclick = () => { flash.cancel = true; send("abort"); };
+  // 2026-12-03: "log send": the receiver sends the whole record without waiting for requests (in the
+  // background: receiving and logging go on), 240 bytes per "D" line; chunks that did not arrive (or
+  // arrived broken) are asked again one by one with "log read".
+  const CH = 240, nch = Math.ceil(g.size / CH), have = new Uint8Array(nch);
+  const unpack = l => { const k = l.indexOf(" ", 2); return Uint8Array.from(atob(k < 0 ? "" : l.slice(k + 1).trim()), c => c.charCodeAt(0)); };
+  const show = () => {
+    const sec = (performance.now() - t0) / 1000, done = got;
+    prog.firstChild.textContent = `No.${g.no} を読んでいます ${Math.floor(100 * done / g.size)}% (${kb(done)} / ${kb(g.size)}` +
+      (done > 4000 ? `、あと約 ${Math.ceil(sec / done * (g.size - done))} 秒)` : ")");
+  };
+  let end = g.size;                                   // the flash may hold less than the list said
+  try {
+    show();
+    send(`log send ${g.addr} ${g.size}`);
+    const last = await waitLine(l => l.startsWith(`log send end ${g.addr} `), 5000, l => {
+      if (!l.startsWith("D ")) return false;
+      const a = parseInt(l.slice(2), 10) - g.addr;
+      if (!(a >= 0 && a < g.size && a % CH === 0)) return true;
+      let b;
+      try { b = unpack(l); } catch { return true; }  // broken line: asked again below
+      if (b.length !== Math.min(CH, g.size - a)) return true;
+      if (!have[a / CH]) { buf.set(b.subarray(0, g.size - a), a); have[a / CH] = 1; got += b.length; }
+      show();
+      return true;
+    });
+    if (flash.cancel) throw new Error("中止しました");
+    const m = last.match(/^log send end \d+ \d+ (\d+) (\w+)/);
+    if (m && m[2] === "ok") end = Math.min(g.size, +m[1]);
+    for (let i = 0; i * CH < end; i++) {               // missing pieces: one by one
+      if (have[i]) continue;
+      if (flash.cancel) throw new Error("中止しました");
+      const a = g.addr + i * CH, n = Math.min(CH, end - i * CH);
+      let line;
+      for (let tries = 0; ; tries++) {
+        send(`log read ${a} ${n}`);
+        try { line = await waitLine(l => l.startsWith(`D ${a} `) || l === `D ${a}`, 4000); break; }
+        catch (e) { if (tries >= 2 || !link) throw e; }
+      }
+      const b = unpack(line);
+      buf.set(b.subarray(0, g.size - i * CH), i * CH); have[i] = 1; got += b.length;
+      show();
+    }
+    got = Math.min(got, end);
+  } catch (e) { err = e; }
+  flash.busy = false;
+  prog.textContent = "";
+  if (err) { prog.textContent = "読み込めませんでした: " + err.message; if (link) send("mon 1"); showFlash(); return; }
+  let rows;
+  try { rows = decodeBbl(buf.subarray(0, got)); } catch (e) { prog.textContent = "記録を読み解けませんでした: " + e.message; send("mon 1"); showFlash(); return; }
+  if (!rows.length) { prog.textContent = "この記録には中身がありません"; send("mon 1"); showFlash(); return; }
+  const d = g.start !== null ? new Date(g.start) : null;
+  const name = "NRX01_flash_" + (d ? `${d.getFullYear()}${p2(d.getMonth() + 1)}${p2(d.getDate())}_${p2(d.getHours())}${p2(d.getMinutes())}` : "No" + g.no) + ".bbl";
+  addEvent(`受信機の記録 No.${g.no} を読み込みました (${kb(got)}、${((performance.now() - t0) / 1000).toFixed(0)} 秒)`, "ok");
+  startPlayback(rows, name, g.start, buf.slice(0, got));
+}
+
+// Betaflight blackbox "Data version 2" as written by firmware/NRX01_SFHSS_RX/blackbox.cpp -> rows for playback
+function decodeBbl(u8) {
+  const td = new TextDecoder(), hdr = {};
+  let p = 0;
+  while (p + 1 < u8.length && u8[p] === 72 && u8[p + 1] === 32) {        // "H key:value\n"
+    let e = u8.indexOf(10, p); if (e < 0) e = u8.length;
+    const s = td.decode(u8.subarray(p + 2, e)), k = s.indexOf(":");
+    if (k > 0) hdr[s.slice(0, k)] = s.slice(k + 1);
+    p = e + 1;
+  }
+  const names = (hdr["Field I name"] || "").split(",");
+  if (names.length < 3) throw new Error("ヘッダーがありません");
+  const num = k => (hdr[k] || "").split(",").map(Number);
+  const iEnc = num("Field I encoding"), pPred = num("Field P predictor"), pEnc = num("Field P encoding");
+  const N = names.length;
+  const readU = () => {                               // unsigned variable byte
+    let v = 0, mul = 1;
+    for (let i = 0; i < 5; i++) {
+      if (p >= u8.length) throw new RangeError("end");
+      const b = u8[p++];
+      v += (b & 127) * mul; mul *= 128;
+      if (!(b & 128)) break;
+    }
+    return v >>> 0;
+  };
+  const readS = () => { const u = readU(); return (u >>> 1) ^ -(u & 1); };   // zig-zag
+  const frames = [];
+  let prev = null, prev2 = null;
+  try {
+    while (p < u8.length) {
+      const c = u8[p++];
+      if (c === 73) {                                 // "I": every value
+        const v = new Array(N);
+        for (let i = 0; i < N; i++) v[i] = iEnc[i] === 1 ? readU() | 0 : readS();
+        prev = prev2 = v; frames.push(v);
+      } else if (c === 80 && prev) {                  // "P": difference to the prediction
+        const v = new Array(N);
+        for (let i = 0; i < N; i++) {
+          if (pPred[i] === 6) { v[i] = prev[i] + 1; continue; }
+          const pr = pPred[i] === 2 ? (2 * prev[i] - prev2[i]) | 0 : pPred[i] === 0 ? 0 : prev[i];
+          const d = pEnc[i] === 9 ? 0 : pEnc[i] === 1 ? readU() | 0 : readS();
+          v[i] = (pr + d) | 0;
+        }
+        prev2 = prev; prev = v; frames.push(v);
+      } else if (c === 69 || c === 255) break;        // "E" (End of log) or erased flash
+    }
+  } catch (e) { if (!(e instanceof RangeError)) throw e; }   // cut short (power off): keep what was read
+  const ix = n => names.indexOf(n);
+  const iT = ix("time"), iCh = ix("rxCh[0]"), iDbm = ix("rssiDbm"), iR = ix("rssi"), iRcv = ix("rxRcv"), iL = ix("rxLost"),
+        iF = ix("rxFailsafe"), iP = ix("rxPhase");
+  if (iT < 0 || iCh < 0) throw new Error("時刻かチャンネルの列がありません");
+  const PH = ["INIT", "FIND", "TUNE", "BIND", "SYNC", "OK", "SKIP"];
+  const rows = [];
+  let tMs = 0, lastT = null, kept = -1e9;
+  for (const v of frames) {
+    const t = v[iT] >>> 0;
+    if (lastT !== null) tMs += ((t - lastT) >>> 0) / 1000;   // micros() wraps after 71 minutes
+    lastT = t;
+    if (tMs - kept < 95) continue;                    // logs made at 100 Hz (before 2026-12-03): every 0.1 s
+    kept = tMs;
+    const fs = iF >= 0 && v[iF] === 1;
+    rows.push({ tMs, time: "", fs,
+                rssi: hdr["rssi source"] === "none" ? null : iDbm >= 0 ? v[iDbm] : (iR >= 0 ? Math.round(v[iR] * 70 / 1023 - 100) : -100),
+                rcv: iRcv >= 0 ? v[iRcv] >>> 0 : 0, lost: iL >= 0 ? v[iL] >>> 0 : 0,
+                phase: iP >= 0 ? (PH[v[iP]] || "INIT") : (fs ? "SYNC" : "OK"),
+                us: [0, 1, 2, 3, 4, 5, 6, 7].map(k => v[iCh + k]) });
+  }
+  return rows;
+}
 
 // ---------------- events, alarm, screen ----------------
 function addEvent(text, cls, time) {
