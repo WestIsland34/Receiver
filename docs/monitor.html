@@ -105,6 +105,7 @@
       <button id="connectUsb" class="primary">USB (UART) で接続</button>
       <button id="connectBle" class="primary">Bluetooth で接続</button>
       <button id="disconnect" disabled>切断</button>
+      <button id="bindBtn" disabled hidden title="NRX01 を今の送信機にバインドし直します">バインド</button>
       <button id="openCsv">記録 (CSV) を開いて再生</button>
       <input type="file" id="csvFile" accept=".csv,text/csv" hidden>
     </div>
@@ -252,11 +253,15 @@ const flash = { known: false, logging: false, used: 0, size: 0, full: false, bus
 const clk = () => mode === "play" ? play.vt : performance.now();
 
 // ---------------- connection ----------------
+// 2026-12-03: the connected receiver is an NRX01 (its "info" line): shows the bind button
+let isNrx01 = false;
 function setButtons() {
   // a record read from the receiver's flash is played while the receiver stays connected
   $("connectUsb").disabled = $("connectBle").disabled = !!link || mode !== "idle";
   $("openCsv").disabled = mode !== "idle";
   $("disconnect").disabled = !link;
+  $("bindBtn").hidden = !isNrx01;                  // only NRX01 binds (not the S.BUS tester)
+  $("bindBtn").disabled = !link || mode !== "live";
   showFlash();
 }
 function setConnected(on, text) {
@@ -274,6 +279,7 @@ function setConnected(on, text) {
     link = null; prev = null;
     for (const w of waiters.splice(0)) { clearTimeout(w.timer); w.reject(new Error("切断しました")); }
     flash.logs = []; flash.known = false;
+    isNrx01 = false;
     if (mode === "play") { setButtons(); return; }   // keep playing what was read
     $("connInfo").textContent = text;
     mode = "idle";
@@ -397,6 +403,7 @@ function onLine(line) {
   if (line.startsWith("tap: bluetooth on")) { addEvent("デコピンで Bluetooth をオンにしました (60 秒)", "ok"); return; }
   if (line.startsWith("tap: bluetooth is off")) { addEvent("デコピンを感じましたが、ゲームパッドモードがオフなので Bluetooth はオンになりません", "warn"); return; }
   if (/^\s*\d{3,4}( +\d{3,4}){7} r-?\d+ n\d+ l\d+ /.test(line)) return;   // the 0.5 s status line
+  if (line.startsWith("NRX01 ") && line.includes("flash")) { isNrx01 = true; setButtons(); }   // the "info" reply
   if ((m = line.match(/tx ([0-9A-F]{4})/)) && line.includes("flash")) { setTx(m[1]); return; }
   if ((m = line.match(/^fsctrl0 (-?\d+)/))) { setTrim(+m[1]); return; }
   if ((m = line.match(/^bound to transmitter ([0-9A-F]+)/))) { setTx(m[1]); addEvent("送信機 " + m[1] + " にバインドしました", "ok"); return; }
@@ -768,6 +775,14 @@ $("closePlay").onclick = () => {
     wake(false);
   }
   setButtons();
+};
+// 2026-12-03: bind the NRX01 again ("bind" command: forgets the stored transmitter, takes the next
+// S-FHSS transmitter it hears and tunes the frequency to it)
+$("bindBtn").onclick = () => {
+  if (!link || !isNrx01) return;
+  if (!confirm("受信機を送信機にバインドし直します。\n\n今覚えている送信機は忘れて、次に聞こえた S-FHSS の送信機を覚えます。" +
+               "\n近くの送信機は、バインドしたい 1 台だけ電源を入れておいてください。\n\nバインドしますか？")) return;
+  send("bind");
 };
 $("playCsv").onclick = () => {
   const rows = play.rows, start = play.start;
