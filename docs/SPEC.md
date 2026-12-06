@@ -34,7 +34,7 @@
 
 | 表面 | 裏面（裏から見た向き） |
 |---|---|
-| ![NRX01 表面](images/nrx01_top.png) | ![NRX01 裏面](images/nrx01_bottom.png) |
+| ![NRX01 表面](images/nrx01_top.jpg) | ![NRX01 裏面](images/nrx01_bottom.jpg) |
 
 ### 2.1 基板仕様
 | 項目 | 内容 |

@@ -13,7 +13,7 @@ TI CC2500 を使った小さな 2.4 GHz 受信モジュール **NRX01** と、�
 
 | NRX01 表面 | NRX02 表面（基板の図） | NRX03 表面（基板の図） |
 |:---:|:---:|:---:|
-| <img src="docs/images/nrx01_top.png" alt="NRX01 表面" width="150"> | <img src="docs/images/nrx02_top.png" alt="NRX02 表面" width="260"> | <img src="docs/images/nrx03_top.png" alt="NRX03 表面" width="220"> |
+| <img src="docs/images/nrx01_top.jpg" alt="NRX01 表面" width="150"> | <img src="docs/images/nrx02_top.png" alt="NRX02 表面" width="260"> | <img src="docs/images/nrx03_top.png" alt="NRX03 表面" width="220"> |
 | 14.38 × 20.27 mm | 43 × 26 mm | 27.5 × 21 mm |
 
 ## 状態
