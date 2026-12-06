@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NRX01E ExpressLRS 2.4 GHz 小型受信機</title>
+<meta name="description" content="ESP8285 と SX1280 を載せた 19.6 × 11.2 mm の ExpressLRS（ELRS）2.4 GHz 受信機 NRX01E。ESP8285 のチップを基板にじかに載せ、厚さ 0.8 mm の 2 層基板にまとめました。">
+<style>
+  :root { --bg:#f6f7f9; --fg:#1d232b; --card:#fff; --line:#d8dde3; --acc:#d97706; --muted:#5d6874; --photo:#eef0f3; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#14171b; --fg:#e7eaee; --card:#1d2228; --line:#2f363e; --acc:#f59e0b; --muted:#9aa5b1; --photo:#262c33; } }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.7 "Yu Gothic UI", "Hiragino Sans", system-ui, sans-serif; }
+  main { max-width:880px; margin:0 auto; padding:24px 16px 48px; }
+  nav.pages { display:flex; flex-wrap:wrap; gap:6px 16px; font-size:14px; margin:0 0 8px; }
+  nav.pages a { color:var(--muted); text-decoration:none; }
+  nav.pages a[aria-current] { color:var(--fg); font-weight:700; }
+  h1 { font-size:28px; line-height:1.3; margin:8px 0 6px; }
+  h2 { font-size:20px; margin:36px 0 12px; padding-bottom:6px; border-bottom:1px solid var(--line); }
+  p.lead { color:var(--muted); margin:0 0 20px; }
+  a { color:var(--acc); }
+  .btns { display:flex; flex-wrap:wrap; gap:10px; margin:0 0 8px; }
+  .btn { display:inline-block; padding:12px 20px; border-radius:10px; border:1px solid var(--line); background:var(--card); color:var(--fg); text-decoration:none; font-weight:600; }
+  .btn:hover { filter:brightness(1.06); }
+  .photos { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:12px; }
+  @media (max-width:640px) { .photos { grid-template-columns:1fr; } }
+  figure { margin:0; background:var(--card); border:1px solid var(--line); border-radius:12px; overflow:hidden; }
+  figure .img { background:var(--photo); aspect-ratio:16 / 10; display:flex; align-items:center; justify-content:center; padding:12px; }
+  figure img { max-width:100%; max-height:100%; object-fit:contain; display:block; }
+  figcaption { padding:10px 12px; font-size:14px; }
+  figcaption small { display:block; color:var(--muted); }
+  ul.feat { padding-left:1.2em; margin:0; }
+  ul.feat li { margin:4px 0; }
+  table { width:100%; border-collapse:collapse; background:var(--card); border:1px solid var(--line); border-radius:10px; overflow:hidden; font-size:15px; }
+  th, td { text-align:left; padding:8px 12px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { width:30%; color:var(--muted); font-weight:600; }
+  tr:last-child th, tr:last-child td { border-bottom:none; }
+  table.pins th, table.pins td { width:auto; }
+  table.pins thead th { color:var(--muted); background:var(--photo); }
+  .tablewrap { overflow-x:auto; }
+  .note { background:var(--card); border:1px solid var(--line); border-left:4px solid var(--acc); border-radius:8px; padding:10px 14px; font-size:15px; }
+  footer { margin-top:40px; color:var(--muted); font-size:13px; }
+</style>
+<!-- アクセス解析 (GoatCounter: Cookie なし) -->
+<script data-goatcounter="https://westisland.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</head>
+<body>
+<main>
+  <nav class="pages">
+    <a href="./">NRX01 受信モジュール</a>
+    <a href="nrx02.html">NRX02 全部入り受信機</a>
+    <a href="nrx03.html">NRX03 小型ジャイロ受信機</a>
+    <a href="nrx01e.html" aria-current="page">NRX01E ELRS 受信機</a>
+  </nav>
+
+  <h1>NRX01E ExpressLRS 2.4 GHz 小型受信機</h1>
+  <p class="lead">マイコン ESP8285 と無線チップ SX1280 を載せた、19.6 × 11.2 mm の ExpressLRS（ELRS）2.4 GHz 受信機です。ESP8285 のチップを基板にじかに載せて、厚さ 0.8 mm の 2 層基板 1 枚にまとめました。</p>
+
+  <div class="btns">
+    <a class="btn" href="./">NRX01 受信モジュール</a>
+  </div>
+
+  <h2>写真</h2>
+  <div class="photos">
+    <figure>
+      <div class="img"><img src="images/nrx01e_top.png" alt="NRX01E 表面。中央左に ESP8285、右に SX1280、左上と右上に水晶、右端に SX1280 用のフィルターとアンテナの同軸線のパッド、左下に R・T・V・G の配線パッド" loading="lazy"></div>
+      <figcaption>NRX01E 表面（基板の図）<small>左が ESP8285、右が SX1280。右端の 2 つの穴にアンテナの同軸線をはんだ付けする</small></figcaption>
+    </figure>
+    <figure>
+      <div class="img"><img src="images/nrx01e_bottom.png" alt="NRX01E 裏面。NRX01E の文字、「に」のロゴ、Designed in Japan、BOOT パッド、3.3 V の電源回路" loading="lazy"></div>
+      <figcaption>NRX01E 裏面（基板の図）<small>3.3 V の電源回路と BOOT パッド。右端は表と同じ配線パッド</small></figcaption>
+    </figure>
+  </div>
+
+  <h2>特長</h2>
+  <ul class="feat">
+    <li><b>普通の ELRS と同じ作り</b>：ESP8285 + SX1280 の組み合わせで、ELRS の汎用ターゲット（Generic 2400 RX）をもとに動かす設計です。テレメトリや WiFi でのファーム更新も使える回路にしています。</li>
+    <li><b>小型・薄型</b>：19.6 × 11.2 mm、厚さ 0.8 mm。ESP8285 をモジュールではなくチップのまま載せて、1 枚の基板に収めました。</li>
+    <li><b>2.4 GHz 専用フィルター</b>：SX1280 とアンテナのあいだに、SX1280 に整合済みの小型フィルター（Johanson 2450FM07D0034、1.0 × 0.5 mm）を入れ、コイルやコンデンサの整合回路を省きました。</li>
+    <li><b>アンテナは同軸線をじか付け</b>：コネクターを使わず、アンテナの同軸線（1.13 mm）を 0.8 mm 間隔の 2 つの穴に直接はんだ付けします。軽く、抜ける心配もありません。</li>
+    <li><b>WiFi 用の線アンテナ</b>：ESP8285 の WiFi は、約 31 mm の線を立てて使います。整合用の部品の場所も用意しました。</li>
+    <li><b>配線パッド 4 つ</b>：R・T・V（5 V）・G の 4 つのスルーホールに線をはんだ付けして、フライトコントローラーとつなぎます（CRSF）。</li>
+    <li><b>BOOT パッド</b>：ボタンの代わりに裏の 2 つのパッドをピンセットでつないで電源を入れると、書き込みモードになります。</li>
+  </ul>
+
+  <h2>主な仕様</h2>
+  <table>
+    <tr><th>方式</th><td>ExpressLRS 2.4 GHz（LoRa / FLRC）</td></tr>
+    <tr><th>無線チップ</th><td>Semtech SX1280</td></tr>
+    <tr><th>マイコン</th><td>Espressif ESP8285（フラッシュ 1 MB 内蔵、WiFi 付き）</td></tr>
+    <tr><th>水晶</th><td>52 MHz（SX1280）、26 MHz（ESP8285）、どちらも 2.0 × 1.6 mm</td></tr>
+    <tr><th>フィルター</th><td>Johanson 2450FM07D0034（SX1280 用、整合済み）</td></tr>
+    <tr><th>出力</th><td>CRSF（UART）</td></tr>
+    <tr><th>電源</th><td>5 V → 3.3 V LDO（ME6209A33）</td></tr>
+    <tr><th>アンテナ</th><td>2.4 GHz：同軸線（1.13 mm）をじかにはんだ付け<br>WiFi：約 31 mm の線</td></tr>
+    <tr><th>状態表示</th><td>青 LED × 1</td></tr>
+    <tr><th>基板</th><td>19.6 × 11.2 mm、2 層、厚さ 0.8 mm（FR-4）</td></tr>
+    <tr><th>原価（参考）</th><td>部品 1 台 約 7.1 ドル（基板・送料は含まず）</td></tr>
+  </table>
+
+  <h2>端子（J1）</h2>
+  <div class="tablewrap">
+  <table class="pins">
+    <thead><tr><th>シルク</th><th>信号</th><th>内容</th></tr></thead>
+    <tr><td>R</td><td>RX</td><td>UART 受信（ESP8285 GPIO3）。フライトコントローラーの TX へ</td></tr>
+    <tr><td>T</td><td>TX</td><td>UART 送信（ESP8285 GPIO1）。フライトコントローラーの RX へ</td></tr>
+    <tr><td>V</td><td>5V</td><td>電源 5 V</td></tr>
+    <tr><td>G</td><td>GND</td><td>グラウンド</td></tr>
+  </table>
+  </div>
+  <p style="font-size:14px;color:var(--muted)">パッドは 0.55 × 0.9 mm、穴 0.3 mm、1.1 mm ピッチ。表と裏の同じ位置にあります。</p>
+
+  <h2>ファームウェア</h2>
+  <p>ELRS の汎用ターゲット <b>Generic 2400 RX（ESP8285 + SX1280）</b>をもとに使います。配線の都合で 2 本のピンを変えているので、ハードウェアの設定（hardware.json）で次のように指定します。</p>
+  <ul class="feat">
+    <li>SX1280 の BUSY：GPIO9（<code>radio_busy</code> = 9）</li>
+    <li>LED：GPIO10（<code>led</code> = 10）</li>
+  </ul>
+  <p style="font-size:14px;color:var(--muted)">この設定で動くかどうかは、基板が届いてから実機で確かめます。</p>
+
+  <p class="note">SX1280 と ESP8285 はどちらも電波を出す回路です。NRX01E は技適を取っていないので、日本国内で電波を出す使い方はできません。テレメトリや WiFi の使い方は、電波法に沿ってご自身で判断してください。</p>
+
+  <h2>状態</h2>
+  <p class="note">2026 年 12 月 6 日に、基板（70 mm 角に 15 枚を並べた V カットのパネル）とはんだ付け用のステンシルを JLCPCB に発注しました。部品は手で実装します。基板が届いたら組み立てて、ファームウェアと届く距離を確かめます。</p>
+
+  <footer>
+    ピン割り当ては ExpressLRS の Generic 2400 RX に合わせました。回路は Semtech（SX1280）と Espressif（ESP8285）のデータシートに基づきます。
+  </footer>
+</main>
+</body>
+</html>
