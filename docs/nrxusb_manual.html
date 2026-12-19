@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NRXUSB 説明書</title>
+<meta name="description" content="NRXUSB の説明書。パソコンの USB に挿すだけで、Futaba S-FHSS の送信機をジョイスティックとして使える受信機 NRXUSB。受信モジュール NRX01 と CH32X035 で作りました。ドライバー不要、受信専用。">
+<style>
+  :root { --bg:#f6f7f9; --fg:#1d232b; --card:#fff; --line:#d8dde3; --acc:#d97706; --muted:#5d6874; --photo:#eef0f3; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#14171b; --fg:#e7eaee; --card:#1d2228; --line:#2f363e; --acc:#f59e0b; --muted:#9aa5b1; --photo:#262c33; } }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.7 "Yu Gothic UI", "Hiragino Sans", system-ui, sans-serif; }
+  main { max-width:880px; margin:0 auto; padding:24px 16px 48px; }
+  nav.pages { display:flex; flex-wrap:wrap; gap:6px 16px; font-size:14px; margin:0 0 8px; }
+  nav.pages a { color:var(--muted); text-decoration:none; }
+  nav.pages a[aria-current] { color:var(--fg); font-weight:700; }
+  h1 { font-size:28px; line-height:1.3; margin:8px 0 6px; }
+  h2 { font-size:20px; margin:36px 0 12px; padding-bottom:6px; border-bottom:1px solid var(--line); }
+  p.lead { color:var(--muted); margin:0 0 20px; }
+  a { color:var(--acc); }
+  .btns { display:flex; flex-wrap:wrap; gap:10px; margin:0 0 8px; }
+  .btn { display:inline-block; padding:12px 20px; border-radius:10px; border:1px solid var(--line); background:var(--card); color:var(--fg); text-decoration:none; font-weight:600; }
+  .btn:hover { filter:brightness(1.06); }
+  .photos { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:12px; }
+  @media (max-width:640px) { .photos { grid-template-columns:1fr; } }
+  figure { margin:0; background:var(--card); border:1px solid var(--line); border-radius:12px; overflow:hidden; }
+  figure .img { background:var(--photo); aspect-ratio:16 / 10; display:flex; align-items:center; justify-content:center; padding:12px; }
+  figure img { max-width:100%; max-height:100%; object-fit:contain; display:block; }
+  figcaption { padding:10px 12px; font-size:14px; }
+  figcaption small { display:block; color:var(--muted); }
+  ul.feat { padding-left:1.2em; margin:0; }
+  ul.feat li { margin:4px 0; }
+  table { width:100%; border-collapse:collapse; background:var(--card); border:1px solid var(--line); border-radius:10px; overflow:hidden; font-size:15px; }
+  th, td { text-align:left; padding:8px 12px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { width:30%; color:var(--muted); font-weight:600; }
+  tr:last-child th, tr:last-child td { border-bottom:none; }
+  table.pins th, table.pins td { width:auto; }
+  table.pins thead th { color:var(--muted); background:var(--photo); }
+  .tablewrap { overflow-x:auto; }
+  .note { background:var(--card); border:1px solid var(--line); border-left:4px solid var(--acc); border-radius:8px; padding:10px 14px; font-size:15px; }
+  footer { margin-top:40px; color:var(--muted); font-size:13px; }
+  ol.steps { padding-left:1.4em; margin:0; }
+  ol.steps li { margin:6px 0; }
+  .led { display:inline-block; width:12px; height:12px; border-radius:50%; margin-right:6px; vertical-align:-1px; }
+  h3 { font-size:17px; margin:20px 0 6px; }
+  .toc { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:10px 16px; font-size:15px; }
+  .toc ol { margin:4px 0; padding-left:1.4em; }
+  code { background:var(--photo); padding:1px 5px; border-radius:4px; font-size:14px; }
+</style>
+<!-- アクセス解析 (GoatCounter: Cookie なし) -->
+<script data-goatcounter="https://westisland.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</head><body>
+<main>
+  <nav class="pages">
+    <a href="nrxusb.html">NRXUSB の紹介</a>
+    <a href="nrxusb_manual.html" aria-current="page">説明書</a>
+    <a href="nrxusb_test.html">動作確認（Web アプリ）</a>
+    <a href="./">NRX01 受信モジュール</a>
+  </nav>
+
+  <h1>NRXUSB 説明書</h1>
+  <p class="lead">NRXUSB は、Futaba S-FHSS の送信機をパソコンのジョイスティックとして使うための受信機です。この説明書は、ファームウェア Ver1.03（2026 年 12 月 19 日）に合わせて書いています。</p>
+
+  <div class="toc"><b>もくじ</b>
+    <ol>
+      <li><a href="#parts">各部の名前</a></li>
+      <li><a href="#prepare">使う前に</a></li>
+      <li><a href="#bind">バインド（送信機との結び付け）</a></li>
+      <li><a href="#pc">パソコンにつなぐ</a></li>
+      <li><a href="#led">LED の見方</a></li>
+      <li><a href="#channels">チャンネルとボタン</a></li>
+      <li><a href="#sim">シミュレーターの設定</a></li>
+      <li><a href="#failsafe">電波が途切れたとき</a></li>
+      <li><a href="#trouble">困ったとき</a></li>
+      <li><a href="#update">ファームウェアの書き換え</a></li>
+      <li><a href="#caution">注意</a></li>
+    </ol>
+  </div>
+
+  <h2 id="parts">1. 各部の名前</h2>
+  <div class="photos">
+    <figure>
+      <div class="img"><img src="images/nrxusb_top.jpg" alt="NRXUSB と NRX01 の表面" loading="lazy"></div>
+      <figcaption>表面<small>USB プラグ、LED、バインドボタン（SW1）、NRX01、アンテナ</small></figcaption>
+    </figure>
+    <figure>
+      <div class="img"><img src="images/nrxusb_bottom.jpg" alt="NRXUSB と NRX01 の裏面" loading="lazy"></div>
+      <figcaption>裏面<small>書き込み用パッド（J3）、BOOT パッド（JP1）</small></figcaption>
+    </figure>
+  </div>
+  <table style="margin-top:12px">
+    <tr><th>USB プラグ</th><td>パソコンの USB（タイプA）に挿します。電源もここから取ります。</td></tr>
+    <tr><th>LED</th><td>RGB の LED 1 個。状態を色で表示します（<a href="#led">5. LED の見方</a>）。</td></tr>
+    <tr><th>バインドボタン（SW1）</th><td>送信機と結び付け直すときに押します。</td></tr>
+    <tr><th>NRX01</th><td>CC2500 の受信モジュール。8 本の線で NRXUSB とつながっています。</td></tr>
+    <tr><th>アンテナ</th><td>約 30 mm の線。切ったり、金属に触れさせたりしないでください。</td></tr>
+    <tr><th>J3（裏）</th><td>書き込み・点検用のパッド 6 個（GND・3V3・SWDIO・SWCLK・TX・RX）。ふだんは使いません。</td></tr>
+    <tr><th>JP1 BOOT（裏）</th><td>ファームウェアを書き換えるときだけ短絡します。はんだで埋めないでください。</td></tr>
+  </table>
+
+  <h2 id="prepare">2. 使う前に</h2>
+  <ul class="feat">
+    <li>送信機を <b>S-FHSS</b> の方式にします（Futaba の送信機、または S-FHSS に対応したマルチプロトコルの送信モジュール）。</li>
+    <li>パソコンは USB タイプA の差し込み口があるもの。タイプC しかない場合は、変換アダプターを使います。</li>
+    <li>ドライバーのインストールは要りません。Windows 11 で動作を確かめています。Mac・Linux でも普通の USB ジョイスティックとして見えるはずですが、まだ確かめていません。</li>
+  </ul>
+
+  <h2 id="bind">3. バインド（送信機との結び付け）</h2>
+  <h3>初めて使うとき</h3>
+  <ol class="steps">
+    <li>近くでほかの S-FHSS の送信機を使っていないことを確かめます（最初に聞こえた送信機とバインドするため）。</li>
+    <li>送信機の電源を入れます。</li>
+    <li>NRXUSB をパソコンに挿します。LED が <b>青</b>（探している）→ <b>青の速い点滅</b>（周波数を合わせている）→ <b>青のゆっくりした点滅</b>（タイミングを測っている）→ <b>緑</b>（つながった）と変わります。</li>
+    <li>緑になればバインドできています。送信機と周波数の補正値は NRXUSB の中に保存されます。</li>
+  </ol>
+  <h3>2 回目から</h3>
+  <p>送信機の電源を入れてから NRXUSB を挿すと、数秒で緑になります。挿してから送信機の電源を入れてもかまいません。</p>
+  <h3>別の送信機とバインドし直すとき</h3>
+  <ol class="steps">
+    <li>新しい送信機だけ電源を入れます。</li>
+    <li>バインドボタン（SW1）を <b>押したまま</b> NRXUSB を挿し、LED が青になったら離します。または、挿している間に SW1 を <b>1 秒</b>押し続けます。</li>
+    <li>前の送信機を忘れて、新しい送信機とバインドします（青 → 青の点滅 → 緑）。</li>
+  </ol>
+
+  <h2 id="pc">4. パソコンにつなぐ</h2>
+  <p>挿すと、パソコンに <b>「NRXUSB S-FHSS Receiver」</b> というゲームコントローラーが現れます。</p>
+  <h3>Windows で確かめる</h3>
+  <ol class="steps">
+    <li>キーボードの Windows キー ＋ R を押し、<code>joy.cpl</code> と入力して OK を押します。</li>
+    <li>「NRXUSB S-FHSS Receiver」を選び、「プロパティ」を押します。</li>
+    <li>送信機のスティックやスイッチを動かして、軸やボタンが動くことを確かめます。</li>
+  </ol>
+  <h3>Web アプリで確かめる</h3>
+  <p><a href="nrxusb_test.html">動作確認の Web アプリ</a>をパソコンの Chrome / Edge で開き、「NRXUSB に接続」を押して「NRXUSB S-FHSS Receiver」を選びます。各チャンネルの値（µs）、動いた範囲、ボタン、USB のデータの様子（1 秒あたりの数、途切れ）を見られ、記録を CSV で保存できます。</p>
+  <div class="btns"><a class="btn primary" href="nrxusb_test.html">動作確認の Web アプリを開く</a></div>
+
+  <h2 id="led">5. LED の見方</h2>
+  <table>
+    <tr><th><span class="led" style="background:#2563eb"></span>青（点いたまま）</th><td>送信機を探しています。送信機の電源が入っているか、S-FHSS になっているかを確かめてください。</td></tr>
+    <tr><th><span class="led" style="background:#2563eb"></span>青の速い点滅</th><td>送信機の周波数に合わせています（バインド中）。</td></tr>
+    <tr><th><span class="led" style="background:#2563eb"></span>青のゆっくりした点滅</th><td>送信機のタイミングを測っています（バインド中）。</td></tr>
+    <tr><th><span class="led" style="background:#16a34a"></span>緑</th><td>つながっています。操縦できます。</td></tr>
+    <tr><th><span class="led" style="background:#dc2626"></span>赤の速い点滅</th><td>フェイルセーフ。つながったあと、電波が 1 秒以上途切れています。</td></tr>
+    <tr><th><span class="led" style="background:#dc2626"></span>赤のゆっくりした点滅</th><td>NRX01 が見つかりません。NRX01 との配線を確かめてください。</td></tr>
+    <tr><th>消えている</th><td>電源が来ていません。USB の差し込みを確かめてください。</td></tr>
+  </table>
+
+  <h2 id="channels">6. チャンネルとボタン</h2>
+  <div class="tablewrap">
+  <table class="pins">
+    <thead><tr><th>送信機</th><th>パソコンの軸</th><th>ボタン</th></tr></thead>
+    <tr><td>CH1（エルロン）</td><td>X</td><td></td></tr>
+    <tr><td>CH2（エレベーター）</td><td>Y</td><td></td></tr>
+    <tr><td>CH3（スロットル）</td><td>Z</td><td></td></tr>
+    <tr><td>CH4（ラダー）</td><td>X 回転（Rx）</td><td></td></tr>
+    <tr><td>CH5</td><td>Y 回転（Ry）</td><td>上で 1、下で 5</td></tr>
+    <tr><td>CH6</td><td>Z 回転（Rz）</td><td>上で 2、下で 6</td></tr>
+    <tr><td>CH7</td><td>スライダー 1</td><td>上で 3、下で 7</td></tr>
+    <tr><td>CH8</td><td>スライダー 2</td><td>上で 4、下で 8</td></tr>
+  </table>
+  </div>
+  <ul class="feat" style="margin-top:10px">
+    <li>軸の値は 0〜2047 で、1520 µs が真ん中（1024）です。0.5 µs 刻みで、1008 µs が 0、2032 µs 付近が 2047 になります。</li>
+    <li>ボタンの「上」は 1700 µs より上、「下」は 1340 µs より下のときです。3 段のスイッチなら、真ん中ではどちらも押されません。</li>
+    <li>CH1〜CH4 の並びは送信機の設定のとおりです。送信機のチャンネルの並び（AETR など）を変えると、軸の割り当ても変わります。</li>
+  </ul>
+
+  <h2 id="sim">7. シミュレーターの設定</h2>
+  <ol class="steps">
+    <li>シミュレーターのコントローラー（入力）の設定で、「NRXUSB S-FHSS Receiver」を選びます。</li>
+    <li>スロットル・ヨー（ラダー）・ピッチ（エレベーター）・ロール（エルロン）に、軸を割り当てます。スティックを動かすと、その軸が選ばれるものが多いです。</li>
+    <li>シミュレーターに「キャリブレーション（補正）」があれば、スティックを端から端まで動かして合わせます。</li>
+    <li>向きが逆のときは、シミュレーターの「反転（Invert）」か、送信機のリバースで直します。</li>
+  </ol>
+
+  <h2 id="failsafe">8. 電波が途切れたとき</h2>
+  <ul class="feat">
+    <li>電波が 1 秒以上途切れると、フェイルセーフになります。<b>CH3（スロットル）だけ 1100 µs</b> にし、ほかのチャンネルは最後の値のままにします。LED は赤の速い点滅です。</li>
+    <li>電波が戻ると、自動でつながり直します（LED が緑に戻ります）。</li>
+    <li>USB のデータは、電波が途切れている間も止めずに送り続けます（少なくとも 0.1 秒ごと）。</li>
+  </ul>
+
+  <h2 id="trouble">9. 困ったとき</h2>
+  <table>
+    <tr><th>LED が青のまま</th><td>送信機が S-FHSS になっているか、電源が入っているかを確かめます。別の送信機とバインドしている場合は、<a href="#bind">バインドし直し</a>ます。</td></tr>
+    <tr><th>LED が赤のゆっくりした点滅</th><td>NRX01 が見つかりません。NRX01 の 8 本の線（特に CSn・SO・SI・SCLK）を確かめます。</td></tr>
+    <tr><th>パソコンに出てこない</th><td>別の USB の差し込み口に挿してみます。USB ハブを使っている場合は、パソコンにじかに挿します。</td></tr>
+    <tr><th>ときどき途切れる</th><td>アンテナを送信機の方へ向け、金属やケーブルから離します。<a href="nrxusb_test.html">Web アプリ</a>の「0.2 秒以上止まった回数」で様子を見られます。</td></tr>
+    <tr><th>軸の割り当てが違う</th><td>送信機のチャンネルの並びを確かめるか、シミュレーターで割り当て直します。</td></tr>
+  </table>
+
+  <h2 id="update">10. ファームウェアの書き換え</h2>
+  <p>ふだんは要りません。新しいファームウェアが出たときなどに、USB だけで書き換えられます。</p>
+  <ol class="steps">
+    <li>NRXUSB をパソコンから抜きます。</li>
+    <li>裏の <b>JP1（BOOT）</b> の 2 つのパッドをピンセットなどで短絡したまま、パソコンに挿し、1〜2 秒たったら離します。書き込みモードになります（USB ID 1A86:55E0 の機器が現れます）。</li>
+    <li>WCH の書き込みソフト（WCHISPStudio）か、<a href="https://github.com/ch32-rs/wchisp">wchisp</a> で、ファームウェアのファイルを書き込みます。書き込みモードはしばらくすると抜けるので、手早く行います。抜けたら、もう一度 2. からやり直します。</li>
+    <li>書き終わったら、一度抜いて挿し直します。</li>
+  </ol>
+  <p style="font-size:14px;color:var(--muted)">Windows で wchisp を使うときは、初めに Zadig で書き込みモードの機器（1A86:55E0）に WinUSB のドライバーを入れます。ファームウェアのソースは <a href="https://github.com/WestIsland34/NRXUSB">GitHub</a> にあります。WCH-LinkE を J3（1 GND・2 3V3・3 SWDIO・4 SWCLK）につないで書き込むこともできます。そのときは NRXUSB を USB に挿さないでください。</p>
+
+  <h2 id="caution">11. 注意</h2>
+  <ul class="feat">
+    <li>日本では、技適のない CC2500 を送信状態にしないでください。NRXUSB のファームウェアは送信機能を持たない受信専用の作りです。</li>
+    <li>本物の模型を飛ばすための受信機ではありません。パソコンのシミュレーター用に使ってください。</li>
+    <li>基板がむき出しです。金属の上に置いたり、ぬらしたりしないでください。USB に挿したまま基板に触れるときは、ショートに気をつけてください。</li>
+    <li>個人が趣味で作っている物です。仕様は予告なく変わることがあります。</li>
+  </ul>
+
+  <footer>
+    S-FHSS の受信処理は <a href="https://github.com/opiopan/rcstick-f">rcstick-f</a>（opiopan さん、Apache-2.0）をもとにしています。
+  </footer>
+</main>
+</body>
+</html>

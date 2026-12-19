@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NRXUSB S-FHSS USB ジョイスティック受信機</title>
+<meta name="description" content="パソコンの USB に挿すだけで、Futaba S-FHSS の送信機をジョイスティックとして使える受信機 NRXUSB。受信モジュール NRX01 と CH32X035 で作りました。ドライバー不要、受信専用。">
+<style>
+  :root { --bg:#f6f7f9; --fg:#1d232b; --card:#fff; --line:#d8dde3; --acc:#d97706; --muted:#5d6874; --photo:#eef0f3; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#14171b; --fg:#e7eaee; --card:#1d2228; --line:#2f363e; --acc:#f59e0b; --muted:#9aa5b1; --photo:#262c33; } }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.7 "Yu Gothic UI", "Hiragino Sans", system-ui, sans-serif; }
+  main { max-width:880px; margin:0 auto; padding:24px 16px 48px; }
+  nav.pages { display:flex; flex-wrap:wrap; gap:6px 16px; font-size:14px; margin:0 0 8px; }
+  nav.pages a { color:var(--muted); text-decoration:none; }
+  nav.pages a[aria-current] { color:var(--fg); font-weight:700; }
+  h1 { font-size:28px; line-height:1.3; margin:8px 0 6px; }
+  h2 { font-size:20px; margin:36px 0 12px; padding-bottom:6px; border-bottom:1px solid var(--line); }
+  p.lead { color:var(--muted); margin:0 0 20px; }
+  a { color:var(--acc); }
+  .btns { display:flex; flex-wrap:wrap; gap:10px; margin:0 0 8px; }
+  .btn { display:inline-block; padding:12px 20px; border-radius:10px; border:1px solid var(--line); background:var(--card); color:var(--fg); text-decoration:none; font-weight:600; }
+  .btn:hover { filter:brightness(1.06); }
+  .photos { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:12px; }
+  @media (max-width:640px) { .photos { grid-template-columns:1fr; } }
+  figure { margin:0; background:var(--card); border:1px solid var(--line); border-radius:12px; overflow:hidden; }
+  figure .img { background:var(--photo); aspect-ratio:16 / 10; display:flex; align-items:center; justify-content:center; padding:12px; }
+  figure img { max-width:100%; max-height:100%; object-fit:contain; display:block; }
+  figcaption { padding:10px 12px; font-size:14px; }
+  figcaption small { display:block; color:var(--muted); }
+  ul.feat { padding-left:1.2em; margin:0; }
+  ul.feat li { margin:4px 0; }
+  table { width:100%; border-collapse:collapse; background:var(--card); border:1px solid var(--line); border-radius:10px; overflow:hidden; font-size:15px; }
+  th, td { text-align:left; padding:8px 12px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { width:30%; color:var(--muted); font-weight:600; }
+  tr:last-child th, tr:last-child td { border-bottom:none; }
+  table.pins th, table.pins td { width:auto; }
+  table.pins thead th { color:var(--muted); background:var(--photo); }
+  .tablewrap { overflow-x:auto; }
+  .note { background:var(--card); border:1px solid var(--line); border-left:4px solid var(--acc); border-radius:8px; padding:10px 14px; font-size:15px; }
+  footer { margin-top:40px; color:var(--muted); font-size:13px; }
+</style>
+<!-- アクセス解析 (GoatCounter: Cookie なし) -->
+<script data-goatcounter="https://westisland.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</head><body>
+<main>
+  <nav class="pages">
+    <a href="./">NRX01 受信モジュール</a>
+    <a href="nrx02.html">NRX02 全部入り受信機</a>
+    <a href="nrx03.html">NRX03 小型ジャイロ受信機</a>
+    <a href="nrx04.html">NRX04 超小型ジャイロ受信機</a>
+    <a href="nrxusb.html" aria-current="page">NRXUSB USB ジョイスティック受信機</a>
+    <a href="nrx01e.html">NRX01E ELRS 受信機</a>
+  </nav>
+
+  <h1>NRXUSB S-FHSS USB ジョイスティック受信機</h1>
+  <p class="lead">パソコンの USB に挿すだけで、Futaba S-FHSS の送信機を<b>ジョイスティック（ゲームコントローラー）</b>として使える受信機です。いつもの送信機で、フライトシミュレーターやドローンのシミュレーターを操縦できます。受信モジュール <a href="./">NRX01</a>（TI CC2500）と、USB 付きのマイコン CH32X035 で作りました。</p>
+
+  <div class="btns">
+    <a class="btn primary" href="nrxusb_manual.html">説明書</a>
+    <a class="btn primary" href="nrxusb_test.html">動作確認（Web アプリ）</a>
+    <a class="btn" href="https://github.com/WestIsland34/NRXUSB">GitHub（ファームウェア・基板）</a>
+  </div>
+
+  <h2>写真</h2>
+  <div class="photos">
+    <figure>
+      <div class="img"><img src="images/nrxusb_top.jpg" alt="NRXUSB と NRX01 をつないだところ（表面）。左に USB タイプA のプラグ、中央に CH32X035・RGB LED・バインドボタン、右に NRX01 の CC2500 と線のアンテナ" loading="lazy"></div>
+      <figcaption>表面<small>左が NRXUSB（USB プラグ・マイコン・LED・ボタン）、右が NRX01（CC2500）とアンテナ</small></figcaption>
+    </figure>
+    <figure>
+      <div class="img"><img src="images/nrxusb_bottom.jpg" alt="NRXUSB と NRX01 の裏面。NRXUSB v1.0 の文字と書き込み用のパッド、NRX01 のピン名 VIN・GND・CSn・GDO0・GDO2・SO・SCLK・SI、Designed in Japan、「に」のロゴ" loading="lazy"></div>
+      <figcaption>裏面<small>NRXUSB の書き込み用パッドと、NRX01 のピン名</small></figcaption>
+    </figure>
+  </div>
+
+  <h2>特長</h2>
+  <ul class="feat">
+    <li><b>挿すだけ</b>：パソコンからは普通の USB ジョイスティック（HID）に見えます。ドライバーのインストールは要りません。</li>
+    <li><b>8 チャンネル ＋ ボタン 8 個</b>：送信機の CH1〜CH8 を、軸 8 本（0.5 µs 刻み、2048 段階）として送ります。CH5〜CH8 のスイッチは、ボタンとしても使えます。</li>
+    <li><b>遅れが少ない</b>：受けたらすぐ（最短 2 ms ごと）パソコンに送ります。</li>
+    <li><b>受信のみ</b>：技適のない無線部（CC2500）からは電波を出さない設計です。</li>
+    <li><b>バインドを覚える</b>：一度結び付けた送信機を覚えるので、次からは挿すだけでつながります。周波数のずれも自動で合わせて覚えます。</li>
+    <li><b>状態がわかる</b>：RGB LED で、探している・つながった・フェイルセーフなどを色で表示します（まぶしくないように明るさを抑えています）。</li>
+    <li><b>ブラウザで確認</b>：<a href="nrxusb_test.html">動作確認の Web アプリ</a>で、各チャンネルの値（µs）やスイッチ、USB のデータの様子を見られます。</li>
+    <li><b>オープンソース</b>：ファームウェアと基板のデータを <a href="https://github.com/WestIsland34/NRXUSB">GitHub</a> で公開しています。</li>
+  </ul>
+
+  <h2>主な仕様</h2>
+  <table>
+    <tr><th>対応方式</th><td>Futaba S-FHSS（2.4 GHz、30 ch 周波数ホッピング）</td></tr>
+    <tr><th>パソコンとの接続</th><td>USB タイプA（USB 2.0 Full Speed）、HID ジョイスティック。ドライバー不要</td></tr>
+    <tr><th>出力</th><td>軸 8 本（CH1〜CH8、0〜2047）＋ ボタン 8 個（CH5〜CH8 のスイッチの上・下）</td></tr>
+    <tr><th>マイコン</th><td>WCH CH32X035（RISC-V、48 MHz、USB 内蔵）</td></tr>
+    <tr><th>無線部</th><td>NRX01（TI CC2500、受信のみ）を J1 の 8 個のパッドでつなぐ</td></tr>
+    <tr><th>電源</th><td>USB バスパワー（5 V → 3.3 V LDO）</td></tr>
+    <tr><th>フェイルセーフ</th><td>電波が 1 秒途切れると、CH3（スロットル）を 1100 µs に。ほかは最後の値のまま</td></tr>
+    <tr><th>状態表示・操作</th><td>RGB LED × 1、バインドボタン × 1</td></tr>
+    <tr><th>書き込み</th><td>USB だけで書き換えられる（裏の BOOT パッドを短絡して挿す）。WCH-LinkE 用のパッドもあり</td></tr>
+    <tr><th>基板</th><td>NRXUSB 15 × 15.1 mm（USB プラグを除く）、2 層</td></tr>
+    <tr><th>確かめた環境</th><td>Windows 11（ゲームコントローラーの設定 joy.cpl、Chrome の Web アプリ）</td></tr>
+  </table>
+
+  <h2>チャンネルの割り当て</h2>
+  <div class="tablewrap">
+  <table class="pins">
+    <thead><tr><th>送信機</th><th>パソコンの軸</th><th>Futaba の標準</th></tr></thead>
+    <tr><td>CH1</td><td>X</td><td>エルロン</td></tr>
+    <tr><td>CH2</td><td>Y</td><td>エレベーター</td></tr>
+    <tr><td>CH3</td><td>Z</td><td>スロットル</td></tr>
+    <tr><td>CH4</td><td>X 回転（Rx）</td><td>ラダー</td></tr>
+    <tr><td>CH5</td><td>Y 回転（Ry）＋ ボタン 1（上）・5（下）</td><td></td></tr>
+    <tr><td>CH6</td><td>Z 回転（Rz）＋ ボタン 2（上）・6（下）</td><td></td></tr>
+    <tr><td>CH7</td><td>スライダー ＋ ボタン 3（上）・7（下）</td><td></td></tr>
+    <tr><td>CH8</td><td>スライダー ＋ ボタン 4（上）・8（下）</td><td></td></tr>
+  </table>
+  </div>
+  <p style="font-size:14px;color:var(--muted)">ボタンは、そのチャンネルが 1700 µs より上（上）または 1340 µs より下（下）のときに押されます。シミュレーターの中で、どの軸を何に使うかは自由に決められます。</p>
+
+  <h2>使い方</h2>
+  <p>くわしくは<a href="nrxusb_manual.html">説明書</a>を見てください。</p>
+  <ol class="feat">
+    <li>送信機を S-FHSS で電源を入れます。</li>
+    <li>NRXUSB をパソコンの USB に挿します。初めてのときは、最初に聞こえた送信機と自動でバインドします（LED が青 → 青の点滅 → 緑）。</li>
+    <li>LED が緑になったら、シミュレーターで「NRXUSB S-FHSS Receiver」を選び、軸を割り当てます。</li>
+  </ol>
+  <div class="btns"><a class="btn primary" href="nrxusb_test.html">動作確認の Web アプリを開く</a></div>
+  <p style="font-size:14px;color:var(--muted)">Web アプリはパソコンの Chrome / Edge で開いてください（WebHID を使います）。</p>
+  <p class="note">日本では、技適のない CC2500 を送信状態にしないでください。NRXUSB のファームウェアは送信機能を持たない受信専用の作りにしています。</p>
+
+  <h2>状態</h2>
+  <p class="note">試作の 10 台を手はんだで組み立てました。1 台目で、パソコンへの接続・バインド・各チャンネルの動き・抜き差し後の記憶を確かめました（ファームウェア Ver1.03、2026 年 12 月 19 日）。</p>
+
+  <footer>
+    S-FHSS の受信処理は <a href="https://github.com/opiopan/rcstick-f">rcstick-f</a>（opiopan さん、Apache-2.0）をもとにしています。無線部の回路・配置は TI の CC2500EM 参照設計に基づきます。
+  </footer>
+</main>
+</body>
+</html>
