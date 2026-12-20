@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>NRXUSB S-FHSS USB ジョイスティック受信機</title>
+<title>NRXUSB S-FHSS フライトシミュレータ用受信機</title>
 <meta name="description" content="パソコンの USB に挿すだけで、Futaba S-FHSS の送信機をジョイスティックとして使える受信機 NRXUSB。受信モジュール NRX01 と CH32X035 で作りました。ドライバー不要、受信専用。">
 <style>
   :root { --bg:#f6f7f9; --fg:#1d232b; --card:#fff; --line:#d8dde3; --acc:#d97706; --muted:#5d6874; --photo:#eef0f3; }
@@ -49,11 +49,11 @@
     <a href="nrx02.html">NRX02 全部入り受信機</a>
     <a href="nrx03.html">NRX03 小型ジャイロ受信機</a>
     <a href="nrx04.html">NRX04 超小型ジャイロ受信機</a>
-    <a href="nrxusb.html" aria-current="page">NRXUSB USB ジョイスティック受信機</a>
+    <a href="nrxusb.html" aria-current="page">NRXUSB フライトシミュレータ用受信機</a>
     <a href="nrx01e.html">NRX01E ELRS 受信機</a>
   </nav>
 
-  <h1>NRXUSB S-FHSS USB ジョイスティック受信機</h1>
+  <h1>NRXUSB S-FHSS フライトシミュレータ用受信機</h1>
   <p class="lead">パソコンの USB に挿すだけで、Futaba S-FHSS の送信機を<b>ジョイスティック（ゲームコントローラー）</b>として使える受信機です。いつもの送信機で、フライトシミュレーターやドローンのシミュレーターを操縦できます。受信モジュール <a href="./">NRX01</a>（TI CC2500）と、USB 付きのマイコン CH32X035 で作りました。</p>
 
   <div class="btns">
@@ -130,7 +130,7 @@
   <p class="note">日本では、技適のない CC2500 を送信状態にしないでください。NRXUSB のファームウェアは送信機能を持たない受信専用の作りにしています。</p>
 
   <h2>状態</h2>
-  <p class="note">試作の 10 台を手はんだで組み立てました。1 台目で、パソコンへの接続・バインド・各チャンネルの動き・抜き差し後の記憶を確かめました（2026 年 12 月 19 日）。ファームウェア Ver1.04（2026 年 12 月 20 日）で、軸の値を Futaba WSC-1 と同じにしました。</p>
+  <p class="note">試作の 10 台を手はんだで組み立てました。ファームウェア Ver1.00（2026 年 12 月 21 日）で、パソコンへの接続・バインド・各チャンネルの動き・抜き差し後の記憶を確かめました。</p>
 
   <footer>
     S-FHSS の受信処理は <a href="https://github.com/opiopan/rcstick-f">rcstick-f</a>（opiopan さん、Apache-2.0）をもとにしています。無線部の回路・配置は TI の CC2500EM 参照設計に基づきます。

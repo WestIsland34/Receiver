@@ -53,8 +53,8 @@
 <body>
 <main>
   <nav class="pages"><a href="nrxusb.html">NRXUSB の紹介</a><a href="nrxusb_manual.html">説明書</a><a href="./">NRX01 受信モジュール</a></nav>
-  <h1>NRXUSB 動作確認<small>版 1.1（2026-12-20）</small></h1>
-  <p class="note">NRXUSB（S-FHSS の USB ジョイスティック受信機）をパソコンに挿し、このページを Chrome / Edge で開いて「NRXUSB に接続」を押してください。
+  <h1>NRXUSB 動作確認<small>版 1.3（2026-12-21）</small></h1>
+  <p class="note">NRXUSB（S-FHSS のフライトシミュレータ用受信機）をパソコンに挿し、このページを Chrome / Edge で開いて「NRXUSB に接続」を押してください。
   出てきた一覧から「NRXUSB S-FHSS Receiver」を選びます。インストールは要りません。Futaba の WSC-1 も同じようにつなげます。</p>
 
   <div class="card">
@@ -62,6 +62,7 @@
     <button id="connect" class="primary">NRXUSB に接続</button>
     <button id="disconnect" disabled>切断</button>
     <button id="demo">デモ表示</button>
+    <button id="bind" disabled title="BIND ボタンを 1 秒押したのと同じです">バインドし直す</button>
     <div id="status">未接続</div>
   </div>
 
@@ -115,7 +116,8 @@
     <ul class="help">
       <li>LED: 赤のゆっくり点滅 = NRX01 が無い、青 = 送信機を探している、青の点滅 = 周波数合わせ・バインド中、緑 = つながった、赤の速い点滅 = フェイルセーフ。</li>
       <li>NRX01 が無いときや送信機を切っているときも、軸は止まったまま USB のデータは届き続けます（少なくとも 0.1 秒ごと）。</li>
-      <li>ファーム Ver1.04 から、軸の値は Futaba WSC-1 と同じです（0〜4096、1520 µs = 2048、µs が増えると値は減る）。このページはどちらの版も µs に直して表示します。</li>
+      <li>軸の値は Futaba WSC-1 と同じです（0〜4096、1520 µs = 2048、µs が増えると値は減る）。このページは µs に直して表示します。</li>
+      <li>つなぐと、NRXUSB のファームの版を「接続中」の行に表示します。</li>
       <li>送信機を切って 1 秒たつとフェイルセーフになり、CH3 だけ 1100 µs になります（ほかは最後の値のまま）。</li>
       <li>ボタン 1〜4 は CH5〜CH8 が 1700 µs より上、ボタン 5〜8 は 1340 µs より下のときに押されます。</li>
       <li>もう一度バインドするときは、SW1 を押したまま挿すか、動いているときに 1 秒押します。</li>
@@ -125,17 +127,17 @@
 
 <script>
 // NRXUSB の HID レポート (17 バイト): 軸 8 本 (16 ビット) + ボタン 8 個 (1 バイト)。
-//   ファーム Ver1.04 から (論理最大 4096): Futaba WSC-1 と同じ値。軸 = floor(6912 - 3.2 µs)、1520 µs = 2048、向きは逆。
-//   Ver1.03 まで (論理最大 2047): 軸 = (µs - 1008) * 2。
-// Futaba WSC-1 (1008:000A): 16 バイト、軸 8 本 (値は Ver1.04 と同じ)、並びが逆 (1 番目 = CH8 … 8 番目 = CH1)、ボタンなし。
+//   論理最大 4096: Futaba WSC-1 と同じ値。軸 = floor(6912 - 3.2 µs)、1520 µs = 2048、向きは逆。
+//   論理最大 2047 (古い試作のファーム): 軸 = (µs - 1008) * 2。
+// Futaba WSC-1 (1008:000A): 16 バイト、軸 8 本 (値は NRXUSB と同じ)、並びが逆 (1 番目 = CH8 … 8 番目 = CH1)、ボタンなし。
 const IDS = [ {vendorId:0x1A86, productId:0xFE10}, {vendorId:0x1209, productId:0x4E52}, {vendorId:0x1209, productId:0xD035}, {vendorId:0x1008, productId:0x000A} ];
-let fmt = "v104";                            // "v104" / "old" (Ver1.03 まで) / "wsc"
+let fmt = "v104";                            // "v104" (WSC-1 と同じ値) / "old" (古い試作) / "wsc"
 const wscToUs = v => Math.round((6912 - v - 0.5) / 3.2);
 function detectFormat(d) {
   if (d.vendorId === 0x1008) return "wsc";
   try { const it = d.collections[0].inputReports[0].items[0]; return it.logicalMaximum >= 4096 ? "v104" : "old"; } catch (e) { return "v104"; }
 }
-const FMT_NAME = { v104: "Ver1.04 以降（WSC-1 と同じ値）", old: "Ver1.03 まで", wsc: "Futaba WSC-1" };
+const FMT_NAME = { v104: "値は WSC-1 と同じ形", old: "古い試作のファーム", wsc: "Futaba WSC-1" };
 const NAMES = ["エルロン", "エレベーター", "スロットル", "ラダー", "", "", "", ""];
 const BTN_NAMES = ["CH5 上", "CH6 上", "CH7 上", "CH8 上", "CH5 下", "CH6 下", "CH7 下", "CH8 下"];
 const US_MIN = 900, US_MAX = 2100;          // 棒グラフの端
@@ -244,32 +246,70 @@ async function connect() {
   try {
     const list = await navigator.hid.requestDevice({ filters: IDS });
     if (!list.length) { $("status").textContent = "選ばれませんでした"; return; }
-    dev = list[0]; fmt = detectFormat(dev);
+    dev = list[0]; fmt = detectFormat(dev); fwVer = "";
     if (!dev.opened) await dev.open();
     dev.addEventListener("inputreport", e => parseHid(e.data));
     resetStats();
-    $("status").textContent = `接続中: ${dev.productName}（${hex(dev.vendorId)}:${hex(dev.productId)}、${FMT_NAME[fmt]}）`;
+    showConnected();
     $("connect").disabled = true; $("disconnect").disabled = false;
   } catch (e) { $("status").textContent = "接続できませんでした: " + e.message; dev = null; }
 }
 async function disconnect() {
   if (dev) { try { await dev.close(); } catch (e) {} dev = null; }
+  $("bind").disabled = true;
   stopGamepad();
   $("status").textContent = "未接続";
   $("connect").disabled = false; $("disconnect").disabled = true;
 }
 const hex = n => n.toString(16).toUpperCase().padStart(4, "0");
+// ファームの版: NRXUSB は機能レポート (32 バイト、FW_REV の文字) で版を返す
+let fwVer = "";
+async function readVersion(d) {
+  fwVer = "";
+  if (fmt === "wsc") return;
+  const hasFeature = (d.collections || []).some(c => (c.featureReports || []).length);
+  if (!hasFeature) { fwVer = "不明"; return; }
+  try {
+    const v = await d.receiveFeatureReport(0);
+    const b = new Uint8Array(v.buffer, v.byteOffset, v.byteLength);
+    const t = String.fromCharCode(...b.filter(x => x >= 0x20 && x < 0x7F));
+    const m = t.match(/Ver\s*[\d.]+/);
+    fwVer = m ? m[0].replace(/\s+/, "") : (t.trim() || "不明");
+  } catch (e) { fwVer = "読めませんでした"; }
+}
+// バインドし直す: 機能レポートで "BIND" を送る (ファームが BIND を 1 秒押したのと同じ処理をする)
+function bindAvailable() {
+  return !!dev && fmt !== "wsc" && (dev.collections || []).some(c => (c.featureReports || []).length);
+}
+async function rebind() {
+  if (!bindAvailable()) return;
+  if (!confirm("今の送信機を忘れて、バインドし直します。\n使う送信機を 1 台だけ電源を入れて、近くに置いてから「OK」を押してください。")) return;
+  const data = new Uint8Array(32);
+  data.set([0x42, 0x49, 0x4E, 0x44]); // "BIND"
+  try {
+    await dev.sendFeatureReport(0, data);
+    $("status").textContent = "バインドを始めました。LED が青の点滅 → 緑の点灯になれば完了です。";
+  } catch (e) {
+    $("status").textContent = "バインドの指示を送れませんでした（このファームは対応していないかもしれません）: " + e.message;
+  }
+}
+function showConnected() {
+  $("bind").disabled = !bindAvailable();
+  const ver = fwVer ? `、ファーム ${fwVer}` : "";
+  $("status").textContent = `接続中: ${dev.productName}（${hex(dev.vendorId)}:${hex(dev.productId)}${ver}、${FMT_NAME[fmt]}）`;
+  if (fmt !== "wsc" && !fwVer) readVersion(dev).then(() => { if (dev) showConnected(); });
+}
 if ("hid" in navigator) {
   navigator.hid.addEventListener("disconnect", e => {
-    if (e.device === dev) { dev = null; $("status").textContent = "NRXUSB が抜かれました。挿し直したら「NRXUSB に接続」を押してください。"; $("connect").disabled = false; $("disconnect").disabled = true; }
+    if (e.device === dev) { dev = null; $("bind").disabled = true; $("status").textContent = "NRXUSB が抜かれました。挿し直したら「NRXUSB に接続」を押してください。"; $("connect").disabled = false; $("disconnect").disabled = true; }
   });
   // 前に許可した NRXUSB が挿さっていれば、そのままつなぐ
   navigator.hid.getDevices().then(async list => {
     const d = list.find(x => IDS.some(i => i.vendorId === x.vendorId && i.productId === x.productId));
     if (d && !dev) {
-      dev = d; fmt = detectFormat(dev); if (!dev.opened) await dev.open();
+      dev = d; fmt = detectFormat(dev); fwVer = ""; if (!dev.opened) await dev.open();
       dev.addEventListener("inputreport", e => parseHid(e.data));
-      $("status").textContent = `接続中: ${dev.productName}（${hex(dev.vendorId)}:${hex(dev.productId)}、${FMT_NAME[fmt]}）`;
+      showConnected();
       $("connect").disabled = true; $("disconnect").disabled = false;
     }
   }).catch(() => {});
@@ -284,7 +324,7 @@ function startGamepad() {
     const p = pads.find(x => /1a86|fe10|nrxusb/i.test(x.id)) || pads[0];
     if (!p) return;
     if (p.index !== gpIndex) { gpIndex = p.index; $("status").textContent = "ゲームパッドとして読んでいます: " + p.id; $("disconnect").disabled = false; }
-    const a = []; for (let i = 0; i < 8; i++) a.push(wscToUs(Math.round(((p.axes[i] ?? 0) + 1) / 2 * 4096)));   // Ver1.04 以降のつもりで読む
+    const a = []; for (let i = 0; i < 8; i++) a.push(wscToUs(Math.round(((p.axes[i] ?? 0) + 1) / 2 * 4096)));   // WSC-1 と同じ値のつもりで読む
     let b = 0; p.buttons.slice(0, 8).forEach((x, i) => { if (x.pressed) b |= 1 << i; });
     const key = a.join(",") + b; if (key !== startGamepad.k) { startGamepad.k = key; onReport(a, b, performance.now()); } else lastT = performance.now();
   }, 10);
@@ -327,6 +367,7 @@ $("resetRange").onclick = () => { rmin.fill(Infinity); rmax.fill(-Infinity); };
 $("connect").onclick = connect;
 $("disconnect").onclick = disconnect;
 $("demo").onclick = () => demoTimer ? stopDemo() : startDemo();
+$("bind").onclick = rebind;
 draw();
 </script>
 </body>
