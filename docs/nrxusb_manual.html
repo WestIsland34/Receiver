@@ -59,7 +59,7 @@
   </nav>
 
   <h1>NRXUSB 説明書</h1>
-  <p class="lead">NRXUSB は、Futaba S-FHSS の送信機をパソコンのジョイスティックとして使うための受信機です。この説明書は、ファームウェア Ver1.03（2026 年 12 月 19 日）に合わせて書いています。</p>
+  <p class="lead">NRXUSB は、Futaba S-FHSS の送信機をパソコンのジョイスティックとして使うための受信機です。この説明書は、ファームウェア Ver1.04（2026 年 12 月 20 日）に合わせて書いています。</p>
 
   <div class="toc"><b>もくじ</b>
     <ol>
@@ -155,15 +155,31 @@
     <tr><td>CH4（ラダー）</td><td>X 回転（Rx）</td><td></td></tr>
     <tr><td>CH5</td><td>Y 回転（Ry）</td><td>上で 1、下で 5</td></tr>
     <tr><td>CH6</td><td>Z 回転（Rz）</td><td>上で 2、下で 6</td></tr>
-    <tr><td>CH7</td><td>スライダー 1</td><td>上で 3、下で 7</td></tr>
-    <tr><td>CH8</td><td>スライダー 2</td><td>上で 4、下で 8</td></tr>
+    <tr><td>CH7</td><td>ダイヤル</td><td>上で 3、下で 7</td></tr>
+    <tr><td>CH8</td><td>スライダー</td><td>上で 4、下で 8</td></tr>
   </table>
   </div>
   <ul class="feat" style="margin-top:10px">
-    <li>軸の値は 0〜2047 で、1520 µs が真ん中（1024）です。0.5 µs 刻みで、1008 µs が 0、2032 µs 付近が 2047 になります。</li>
+    <li>軸の値は Futaba WSC-1 と同じです。0〜4096 で、1520 µs が真ん中（2048）です。µs が増えると値が減る向きで、880 µs が 4096、2160 µs が 0 になります（値 ＝ 2048 − 3.2 ×（µs − 1520））。軸の割り当て（X〜Rz・ダイヤル・スライダー）も WSC-1 と同じです。</li>
+    <li>ファームウェア Ver1.03 までは、値が 0〜2047（µs が増えると値も増える）で、CH7 はスライダーでした。</li>
     <li>ボタンの「上」は 1700 µs より上、「下」は 1340 µs より下のときです。3 段のスイッチなら、真ん中ではどちらも押されません。</li>
     <li>CH1〜CH4 の並びは送信機の設定のとおりです。送信機のチャンネルの並び（AETR など）を変えると、軸の割り当ても変わります。</li>
   </ul>
+
+  <h3 id="wsc1">Futaba WSC-1 との比較</h3>
+  <p>同じ送信機で NRXUSB（ファームウェア Ver1.04）と Futaba WSC-1 を同時にパソコンにつなぎ、2 つが送る値を並べて比べました（2026 年 12 月 20 日）。</p>
+  <div class="tablewrap">
+  <table class="pins">
+    <thead><tr><th style="white-space:nowrap"></th><th>NRXUSB</th><th>Futaba WSC-1</th></tr></thead>
+    <tr><td>種類</td><td>ゲームコントローラー（ジョイスティック）</td><td>ゲームコントローラー（ジョイスティック）</td></tr>
+    <tr><td style="white-space:nowrap">ドライバー</td><td>要らない（Windows に入っているもので動く）</td><td>要らない（Windows に入っているもので動く）</td></tr>
+    <tr><td>軸</td><td>8 本（CH1〜CH8）</td><td>8 本（CH1〜CH8）</td></tr>
+    <tr><td>値</td><td>0〜4096、1520 µs が 2048</td><td>同じ（8 チャンネルとも値が一致）</td></tr>
+    <tr><td>割り当て</td><td>X・Y・Z・Rx・Ry・Rz・ダイヤル・スライダー</td><td>同じ</td></tr>
+    <tr><td>ボタン</td><td>8 個（CH5〜CH8 のスイッチの上・下）</td><td>なし</td></tr>
+  </table>
+  </div>
+  <p class="note">軸の値と割り当てが同じなので、シミュレーターから見ると、軸の動きは WSC-1 と同じになります。ファームウェア Ver1.03 までの NRXUSB は値の向きが逆なので、WSC-1 とは同じになりません。</p>
 
   <h2 id="sim">7. シミュレーターの設定</h2>
   <ol class="steps">
