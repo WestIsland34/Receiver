@@ -46,6 +46,12 @@
   .toc { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:10px 16px; font-size:15px; }
   .toc ol { margin:4px 0; padding-left:1.4em; }
   code { background:var(--photo); padding:1px 5px; border-radius:4px; font-size:14px; }
+  .parts { background:#fff; border:1px solid var(--line); border-radius:12px; overflow:hidden; }
+  .parts svg { display:block; width:100%; height:auto; }
+  ol.parts-list { list-style:none; padding:0; margin:20px 0 0; display:grid; gap:12px; }
+  ol.parts-list li { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px 16px; display:flex; gap:14px; align-items:flex-start; font-size:17px; }
+  ol.parts-list .no { flex:none; width:32px; height:32px; border-radius:50%; background:var(--acc); color:#fff; font-weight:700; display:flex; align-items:center; justify-content:center; }
+  ol.parts-list b { display:block; font-size:18px; }
 </style>
 <!-- アクセス解析 (GoatCounter: Cookie なし) -->
 <script data-goatcounter="https://westisland.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
@@ -78,25 +84,32 @@
   </div>
 
   <h2 id="parts">1. 各部の名前</h2>
-  <div class="photos">
-    <figure>
-      <div class="img"><img src="images/nrxusb_top.jpg" alt="NRXUSB と NRX01 の表面" loading="lazy"></div>
-      <figcaption>表面<small>USB プラグ、LED、バインドボタン（SW1）、NRX01、アンテナ</small></figcaption>
-    </figure>
-    <figure>
-      <div class="img"><img src="images/nrxusb_bottom.jpg" alt="NRXUSB と NRX01 の裏面" loading="lazy"></div>
-      <figcaption>裏面<small>書き込み用パッド（J3）、BOOT パッド（JP1）</small></figcaption>
-    </figure>
+  <div class="parts">
+    <svg viewBox="0 0 1170 800" role="img" aria-label="NRXUSB の白いケース。左が USB プラグ、ふたの小さい穴が LED、大きい穴が BIND ボタン" font-family="Yu Gothic UI, Hiragino Sans, sans-serif">
+      <rect width="1170" height="800" fill="#fff"/>
+      <image href="images/nrxusb_case.jpg" x="0" y="130" width="1170" height="540"/>
+      <!-- 2 小さい穴 = LED -->
+      <circle cx="562" cy="267" r="22" stroke="#d97706" stroke-width="5" fill="none"/>
+      <line x1="548" y1="247" x2="430" y2="80" stroke="#d97706" stroke-width="5"/>
+      <circle cx="400" cy="62" r="30" fill="#d97706"/><text x="400" y="75" font-size="38" font-weight="700" fill="#fff" text-anchor="middle">2</text><text x="446" y="76" font-size="42" font-weight="700" fill="#1d232b">LED</text>
+      <!-- 3 大きい穴 = BIND ボタン -->
+      <circle cx="591" cy="311" r="26" stroke="#d97706" stroke-width="5" fill="none"/>
+      <line x1="610" y1="290" x2="760" y2="80" stroke="#d97706" stroke-width="5"/>
+      <circle cx="790" cy="62" r="30" fill="#d97706"/><text x="790" y="75" font-size="38" font-weight="700" fill="#fff" text-anchor="middle">3</text><text x="836" y="76" font-size="42" font-weight="700" fill="#1d232b">BIND ボタン</text>
+      <!-- 1 USB プラグ -->
+      <rect x="62" y="270" width="285" height="255" rx="10" stroke="#d97706" stroke-width="5" fill="none"/>
+      <line x1="205" y1="525" x2="205" y2="705" stroke="#d97706" stroke-width="5"/>
+      <circle cx="205" cy="738" r="30" fill="#d97706"/><text x="205" y="751" font-size="38" font-weight="700" fill="#fff" text-anchor="middle">1</text><text x="251" y="752" font-size="42" font-weight="700" fill="#1d232b">USB プラグ</text>
+    </svg>
   </div>
-  <table style="margin-top:12px">
-    <tr><th>USB プラグ</th><td>パソコンの USB（タイプA）に挿します。電源もここから取ります。</td></tr>
-    <tr><th>LED</th><td>RGB の LED 1 個。状態を色で表示します（<a href="#led">5. LED の見方</a>）。</td></tr>
-    <tr><th>バインドボタン（SW1）</th><td>送信機と結び付け直すときに押します。</td></tr>
-    <tr><th>NRX01</th><td>CC2500 の受信モジュール。8 本の線で NRXUSB とつながっています。</td></tr>
-    <tr><th>アンテナ</th><td>約 30 mm の線。切ったり、金属に触れさせたりしないでください。</td></tr>
-    <tr><th>J3（裏）</th><td>書き込み・点検用のパッド 6 個（GND・3V3・SWDIO・SWCLK・TX・RX）。ふだんは使いません。</td></tr>
-    <tr><th>JP1 BOOT（裏）</th><td>ファームウェアを書き換えるときだけ短絡します。はんだで埋めないでください。</td></tr>
-  </table>
+
+  <ol class="parts-list">
+    <li><span class="no">1</span><div><b>USB プラグ</b>パソコンの USB（タイプA）に挿します。</div></li>
+    <li><span class="no">2</span><div><b>小さい穴：LED</b>中の LED が光ります。</div></li>
+    <li><span class="no">3</span><div><b>大きい穴：BIND ボタン</b>爪楊枝で押します。</div></li>
+  </ol>
+
+  <p class="note" style="margin-top:20px">BIND は <a href="nrxusb_test.html">Web アプリ</a> でもできます。</p>
 
   <h2 id="prepare">2. 使う前に</h2>
   <ul class="feat">
