@@ -11,6 +11,8 @@
   * { box-sizing:border-box; }
   body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.7 "Yu Gothic UI", "Hiragino Sans", system-ui, sans-serif; }
   main { max-width:880px; margin:0 auto; padding:24px 16px 48px; }
+  a.home { display:inline-block; margin:0 0 14px; padding:6px 14px; border-radius:8px; border:1px solid var(--line); background:var(--card); color:var(--fg); text-decoration:none; font-size:14px; font-weight:600; }
+  a.home:hover { filter:brightness(1.06); }
   nav.pages { display:flex; flex-wrap:wrap; gap:6px 16px; font-size:14px; margin:0 0 8px; }
   nav.pages a { color:var(--muted); text-decoration:none; }
   nav.pages a[aria-current] { color:var(--fg); font-weight:700; }
@@ -44,6 +46,7 @@
 <script data-goatcounter="https://westisland.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </head><body>
 <main>
+  <a class="home" href="https://westisland.jp/">← westisland.jp トップへ戻る</a>
   <nav class="pages">
     <a href="./">NRX01 受信モジュール</a>
     <a href="nrx02.html">NRX02 全部入り受信機</a>
