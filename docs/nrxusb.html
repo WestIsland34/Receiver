@@ -28,6 +28,8 @@
   figure { margin:0; background:var(--card); border:1px solid var(--line); border-radius:12px; overflow:hidden; }
   figure .img { background:var(--photo); aspect-ratio:16 / 10; display:flex; align-items:center; justify-content:center; padding:12px; }
   figure img { max-width:100%; max-height:100%; object-fit:contain; display:block; }
+  .photos .case { grid-column:1 / -1; }
+  figure.case .img { aspect-ratio:1170 / 540; padding:0; }
   figcaption { padding:10px 12px; font-size:14px; }
   figcaption small { display:block; color:var(--muted); }
   ul.feat { padding-left:1.2em; margin:0; }
@@ -67,13 +69,17 @@
 
   <h2>写真</h2>
   <div class="photos">
+    <figure class="case">
+      <div class="img"><img src="images/nrxusb_case.jpg" alt="白いケースに入った NRXUSB。左に USB タイプA のプラグ、ケースの上に LED とバインドボタンの穴、右に「に」のロゴと NRXUSB S-FHSS のラベル"></div>
+      <figcaption>ケース入り<small>ケースの小さい穴が LED、大きい穴がバインドボタン</small></figcaption>
+    </figure>
     <figure>
       <div class="img"><img src="images/nrxusb_top.jpg" alt="NRXUSB と NRX01 をつないだところ（表面）。左に USB タイプA のプラグ、中央に CH32X035・RGB LED・バインドボタン、右に NRX01 の CC2500 と線のアンテナ" loading="lazy"></div>
-      <figcaption>表面<small>左が NRXUSB（USB プラグ・マイコン・LED・ボタン）、右が NRX01（CC2500）とアンテナ</small></figcaption>
+      <figcaption>中の基板（表面）<small>左が NRXUSB（USB プラグ・マイコン・LED・ボタン）、右が NRX01（CC2500）とアンテナ</small></figcaption>
     </figure>
     <figure>
       <div class="img"><img src="images/nrxusb_bottom.jpg" alt="NRXUSB と NRX01 の裏面。NRXUSB v1.0 の文字と書き込み用のパッド、NRX01 のピン名 VIN・GND・CSn・GDO0・GDO2・SO・SCLK・SI、Designed in Japan、「に」のロゴ" loading="lazy"></div>
-      <figcaption>裏面<small>NRXUSB の書き込み用パッドと、NRX01 のピン名</small></figcaption>
+      <figcaption>中の基板（裏面）<small>NRXUSB の書き込み用パッドと、NRX01 のピン名</small></figcaption>
     </figure>
   </div>
 
