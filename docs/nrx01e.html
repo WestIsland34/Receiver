@@ -26,6 +26,8 @@
   figure { margin:0; background:var(--card); border:1px solid var(--line); border-radius:12px; overflow:hidden; }
   figure .img { background:var(--photo); aspect-ratio:16 / 10; display:flex; align-items:center; justify-content:center; padding:12px; }
   figure img { max-width:100%; max-height:100%; object-fit:contain; display:block; }
+  .photos .real { grid-column:1 / -1; }
+  figure.real .img { aspect-ratio:1600 / 784; padding:0; }
   figcaption { padding:10px 12px; font-size:14px; }
   figcaption small { display:block; color:var(--muted); }
   ul.feat { padding-left:1.2em; margin:0; }
@@ -63,6 +65,10 @@
 
   <h2>写真</h2>
   <div class="photos">
+    <figure class="real">
+      <div class="img"><img src="images/nrx01e_photo.jpg" alt="定規の横に置いた NRX01E の実物（表面）。長さは約 20 mm。左に ESP8285 と R・T・V・G の 4 本の線、右に SX1280 と「に」のロゴ、右端にアンテナの線"></div>
+      <figcaption>組み立てた NRX01E（表面）<small>定規の目盛りは 1 mm。左の 4 本はフライトコントローラーへの線、右端はアンテナの線</small></figcaption>
+    </figure>
     <figure>
       <div class="img"><img src="images/nrx01e_top.png" alt="NRX01E 表面。中央左に ESP8285、右に SX1280、左上と右上に水晶、右端に SX1280 用のフィルターとアンテナの同軸線のパッド、左下に R・T・V・G の配線パッド" loading="lazy"></div>
       <figcaption>NRX01E 表面（基板の図）<small>左が ESP8285、右が SX1280。右端の 2 つの穴にアンテナの同軸線をはんだ付けする</small></figcaption>
@@ -75,7 +81,7 @@
 
   <h2>特長</h2>
   <ul class="feat">
-    <li><b>普通の ELRS と同じ作り</b>：ESP8285 + SX1280 の組み合わせで、ELRS の汎用ターゲット（Generic 2400 RX）をもとに動かす設計です。テレメトリや WiFi でのファーム更新も使える回路にしています。</li>
+    <li><b>普通の ELRS と同じ作り</b>：ESP8285 + SX1280 の組み合わせで、ELRS の汎用ターゲット（Generic 2400 RX）をもとに動かします。テレメトリや WiFi でのファーム更新も使える回路にしています。</li>
     <li><b>小型・薄型</b>：19.6 × 11.2 mm、厚さ 0.8 mm。ESP8285 をモジュールではなくチップのまま載せて、1 枚の基板に収めました。</li>
     <li><b>2.4 GHz 専用フィルター</b>：SX1280 とアンテナのあいだに、SX1280 に整合済みの小型フィルター（Johanson 2450FM07D0034、1.0 × 0.5 mm）を入れ、コイルやコンデンサの整合回路を省きました。</li>
     <li><b>アンテナは同軸線をじか付け</b>：コネクターを使わず、アンテナの同軸線（1.13 mm）を 0.8 mm 間隔の 2 つの穴に直接はんだ付けします。軽く、抜ける心配もありません。</li>
@@ -117,12 +123,12 @@
     <li>SX1280 の BUSY：GPIO9（<code>radio_busy</code> = 9）</li>
     <li>LED：GPIO10（<code>led</code> = 10）</li>
   </ul>
-  <p style="font-size:14px;color:var(--muted)">この設定で動くかどうかは、基板が届いてから実機で確かめます。</p>
+  <p style="font-size:14px;color:var(--muted)">この設定の ELRS 3.6.4 が、実機で動くことを確かめました。ELRS は 3.x と 4.x がつながらないので、送信機と同じ系統の版を使います。</p>
 
   <p class="note">SX1280 と ESP8285 はどちらも電波を出す回路です。NRX01E は技適を取っていないので、日本国内で電波を出す使い方はできません。テレメトリや WiFi の使い方は、電波法に沿ってご自身で判断してください。</p>
 
   <h2>状態</h2>
-  <p class="note">2026 年 12 月 6 日に、基板（70 mm 角に 15 枚を並べた V カットのパネル）とはんだ付け用のステンシルを JLCPCB に発注しました。部品は手で実装します。基板が届いたら組み立てて、ファームウェアと届く距離を確かめます。</p>
+  <p class="note">試作です。3 台を手はんだで組み立て、ELRS 3.6.4 を書き込んで、送信機とつながることを確かめました（2026 年 12 月 27 日）。フライトコントローラーへの出力（CRSF）も、パソコンで読んで確かめています。屋外で届く距離は、まだ測っていません。</p>
 
   <footer>
     ピン割り当ては ExpressLRS の Generic 2400 RX に合わせました。回路は Semtech（SX1280）と Espressif（ESP8285）のデータシートに基づきます。
