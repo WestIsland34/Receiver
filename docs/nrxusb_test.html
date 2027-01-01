@@ -32,9 +32,8 @@
   .sticks { display:flex; justify-content:center; gap:28px; flex-wrap:wrap; }
   .stick { text-align:center; font-size:13px; color:var(--muted); }
   .stick svg { display:block; width:170px; height:170px; }
-  .ch { display:grid; grid-template-columns:120px 1fr 120px; align-items:center; gap:8px; margin:4px 0; font-variant-numeric:tabular-nums; }
+  .ch { display:grid; grid-template-columns:32px 1fr 120px; align-items:center; gap:8px; margin:4px 0; font-variant-numeric:tabular-nums; }
   .ch .n { font-size:13px; }
-  .ch .n span { color:var(--muted); }
   .ch .v { text-align:right; font-size:13px; white-space:nowrap; }
   .ch .v span { color:var(--muted); font-size:12px; }
   .track { position:relative; height:16px; background:var(--track); border-radius:4px; overflow:hidden; }
@@ -46,6 +45,8 @@
   .stat .k { font-size:12px; color:var(--muted); }
   .stat .x { font-size:20px; font-weight:600; font-variant-numeric:tabular-nums; }
   ul.help { margin:0; padding-left:20px; color:var(--muted); font-size:14px; }
+  details.card > summary { cursor:pointer; font-weight:600; }
+  details.card[open] > summary { margin-bottom:10px; }
 </style>
 <!-- アクセス解析 (GoatCounter: Cookie なし) -->
 <script data-goatcounter="https://westisland.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
@@ -53,8 +54,8 @@
 <body>
 <main>
   <nav class="pages"><a href="nrxusb.html">NRXUSB の紹介</a><a href="nrxusb_manual.html">説明書</a><a href="./">NRX01 受信モジュール</a></nav>
-  <h1>NRXUSB 動作確認<small>版 1.3（2026-12-21）</small></h1>
-  <p class="note">NRXUSB（S-FHSS のフライトシミュレータ用受信機）をパソコンに挿し、このページを Chrome / Edge で開いて「NRXUSB に接続」を押してください。
+  <h1>NRXUSB 動作確認<small>版 1.4（2027-01-01）</small></h1>
+  <p class="note">NRXUSB（S-FHSS のシミュレーター用受信機）をパソコンに挿し、このページを Chrome / Edge で開いて「NRXUSB に接続」を押してください。
   出てきた一覧から「NRXUSB S-FHSS Receiver」を選びます。インストールは要りません。Futaba の WSC-1 も同じようにつなげます。</p>
 
   <div class="card">
@@ -69,20 +70,20 @@
   <div class="card">
     <p class="label">状態</p>
     <div class="lamps">
-      <span class="lamp" id="lData">データ</span>
-      <span class="lamp" id="lMove">送信機の電波</span>
-      <span class="lamp" id="lFs">フェイルセーフらしい</span>
+      <span class="lamp" id="lData">USB</span>
+      <span class="lamp" id="lMove">送信機</span>
     </div>
   </div>
 
-  <div class="card">
-    <p class="label"><span>スティック</span>
+  <details class="card">
+    <summary>スティックの絵（空用の送信機）</summary>
+    <p class="label"><span>CH1〜CH4 の動き</span>
       <select id="mode"><option value="1">モード 1</option><option value="2">モード 2</option></select></p>
     <div class="sticks">
       <div class="stick"><svg id="stL" viewBox="0 0 170 170"></svg><div id="capL"></div></div>
       <div class="stick"><svg id="stR" viewBox="0 0 170 170"></svg><div id="capR"></div></div>
     </div>
-  </div>
+  </details>
 
   <div class="card">
     <p class="label"><span>チャンネル（µs）　薄い帯は動いた範囲</span><button id="resetRange" class="small">範囲を消す</button></p>
@@ -118,7 +119,8 @@
       <li>NRX01 が無いときや送信機を切っているときも、軸は止まったまま USB のデータは届き続けます（少なくとも 0.1 秒ごと）。</li>
       <li>軸の値は Futaba WSC-1 と同じです（0〜4096、1520 µs = 2048、µs が増えると値は減る）。このページは µs に直して表示します。</li>
       <li>つなぐと、NRXUSB のファームの版を「接続中」の行に表示します。</li>
-      <li>送信機を切って 1 秒たつとフェイルセーフになり、CH3 だけ 1100 µs になります（ほかは最後の値のまま）。</li>
+      <li>送信機を切って 1 秒たつとフェイルセーフになります（LED は赤の速い点滅）。値は、全チャンネルとも最後の値のままです（WSC-1 と同じ）。</li>
+      <li>どのチャンネルが何の操作かは、送信機によって違います（空用は CH3、車用は CH2 がスロットル）。<a href="nrxusb_manual.html#channels">説明書の表</a>を見てください。</li>
       <li>ボタン 1〜4 は CH5〜CH8 が 1700 µs より上、ボタン 5〜8 は 1340 µs より下のときに押されます。</li>
       <li>もう一度バインドするときは、SW1 を押したまま挿すか、動いているときに 1 秒押します。</li>
     </ul>
@@ -138,9 +140,8 @@ function detectFormat(d) {
   try { const it = d.collections[0].inputReports[0].items[0]; return it.logicalMaximum >= 4096 ? "v104" : "old"; } catch (e) { return "v104"; }
 }
 const FMT_NAME = { v104: "値は WSC-1 と同じ形", old: "古い試作のファーム", wsc: "Futaba WSC-1" };
-const NAMES = ["エルロン", "エレベーター", "スロットル", "ラダー", "", "", "", ""];
 const BTN_NAMES = ["CH5 上", "CH6 上", "CH7 上", "CH8 上", "CH5 下", "CH6 下", "CH7 下", "CH8 下"];
-const US_MIN = 900, US_MAX = 2100;          // 棒グラフの端
+const US_MIN = 920, US_MAX = 2120;          // 棒グラフの端（真ん中 = Futaba の中央 1520 µs）
 const $ = id => document.getElementById(id);
 
 let dev = null, demoTimer = null, gpTimer = null, gpIndex = -1;
@@ -154,7 +155,7 @@ let rec = null;
 const chs = $("chs");
 for (let i = 0; i < 8; i++) {
   chs.insertAdjacentHTML("beforeend",
-    `<div class="ch"><div class="n">CH${i+1} <span>${NAMES[i]}</span></div>
+    `<div class="ch"><div class="n">CH${i+1}</div>
      <div class="track"><div class="rng" id="r${i}"></div><div class="mid"></div><div class="fill" id="f${i}"></div></div>
      <div class="v"><b id="v${i}">—</b> <span id="m${i}"></span></div></div>`);
 }
@@ -169,8 +170,10 @@ stickSvg($("stL")); stickSvg($("stR"));
 const pct = v => Math.max(0, Math.min(100, (v - US_MIN) / (US_MAX - US_MIN) * 100));
 function draw() {
   for (let i = 0; i < 8; i++) {
-    $("f" + i).style.left = pct(us[i]) + "%";
-    $("v" + i).textContent = us[i].toFixed(us[i] % 1 ? 1 : 0);
+    const none = isNaN(us[i]);
+    $("f" + i).hidden = none;
+    if (!none) $("f" + i).style.left = pct(us[i]) + "%";
+    $("v" + i).textContent = none ? "なし" : us[i].toFixed(us[i] % 1 ? 1 : 0);
     if (rmax[i] >= rmin[i]) {
       $("r" + i).style.left = pct(rmin[i]) + "%";
       $("r" + i).style.width = (pct(rmax[i]) - pct(rmin[i])) + "%";
@@ -178,14 +181,15 @@ function draw() {
     } else { $("r" + i).style.width = "0"; $("m" + i).textContent = ""; }
   }
   for (let i = 0; i < 8; i++) $("b" + i).className = "lamp" + ((btn >> i) & 1 ? " on-info" : "");
-  // スティック: モード 1 = 左 (ラダー CH4, エレベーター CH2) / 右 (エルロン CH1, スロットル CH3)
+  // スティック（空用の並び）: モード 1 = 左 (ラダー CH4, エレベーター CH2) / 右 (エルロン CH1, スロットル CH3)
   const m1 = $("mode").value === "1";
   const L = m1 ? [3, 1] : [3, 2], R = m1 ? [0, 2] : [0, 1];
-  const pos = (cx, cy) => [10 + pct(us[cx]) * 1.5, 160 - pct(us[cy]) * 1.5];
+  const p0 = i => isNaN(us[i]) ? 50 : pct(us[i]);
+  const pos = (cx, cy) => [10 + p0(cx) * 1.5, 160 - p0(cy) * 1.5];
   for (const [svg, cap, a] of [["stL", "capL", L], ["stR", "capR", R]]) {
     const [x, y] = pos(a[0], a[1]);
     const d = $(svg).querySelector(".dot"); d.setAttribute("cx", x); d.setAttribute("cy", y);
-    $(cap).textContent = `${svg === "stL" ? "左" : "右"}: 横 CH${a[0]+1} ${NAMES[a[0]]} / 縦 CH${a[1]+1} ${NAMES[a[1]]}`;
+    $(cap).textContent = `${svg === "stL" ? "左" : "右"}: 横 CH${a[0]+1} / 縦 CH${a[1]+1}`;
   }
 }
 $("mode").onchange = draw;
@@ -193,7 +197,7 @@ $("mode").onchange = draw;
 // ---- 届いたデータ
 function onReport(axes, buttons, t) {
   us = axes; btn = buttons;
-  for (let i = 0; i < 8; i++) { rmin[i] = Math.min(rmin[i], us[i]); rmax[i] = Math.max(rmax[i], us[i]); }
+  for (let i = 0; i < 8; i++) if (!isNaN(us[i])) { rmin[i] = Math.min(rmin[i], us[i]); rmax[i] = Math.max(rmax[i], us[i]); }
   if (lastT) {
     const g = t - lastT;
     if (count > 2) maxGap = Math.max(maxGap, g);
@@ -202,13 +206,14 @@ function onReport(axes, buttons, t) {
   lastT = t; count++; times.push(t);
   const key = us.join(",") + "/" + btn;
   if (key !== prevKey) { prevKey = key; lastChange = t; }
-  if (rec) rec.push([((t - rec.t0) / 1000).toFixed(3), ...us, btn]);
+  if (rec) rec.push([((t - rec.t0) / 1000).toFixed(3), ...us.map(v => isNaN(v) ? "" : v), btn]);
 }
 function parseHid(dv) {
   const a = [];
   if (fmt === "wsc") {
     if (dv.byteLength < 16) return;
-    for (let i = 0; i < 8; i++) a.push(wscToUs(dv.getUint16((7 - i) * 2, true)));
+    // 範囲 (0〜4096) の外の値は NaN = 「なし」と表示する
+    for (let i = 0; i < 8; i++) { const v = dv.getInt16((7 - i) * 2, true); a.push(v < 0 || v > 4096 ? NaN : wscToUs(v)); }
     let b = 0; for (let i = 0; i < 4; i++) { if (a[4+i] > 1700) b |= 1 << i; if (a[4+i] < 1340) b |= 1 << (4+i); }   // WSC-1 にボタンは無い: NRXUSB と同じ決まりで表示だけ
     onReport(a, b, performance.now()); return;
   }
@@ -230,12 +235,11 @@ setInterval(() => {
 setInterval(() => {
   const t = performance.now(), live = (dev || demoTimer || gpTimer) && t - lastT < 300;
   $("lData").className = "lamp" + (live ? " on-ok" : (dev ? " on-bad" : ""));
-  $("lData").textContent = live ? "データ: 届いている" : (dev ? "データ: 止まっている" : "データ");
+  $("lData").textContent = live ? "USB: つながっている" : (dev ? "USB: 止まっている" : "USB");
   const moving = live && t - lastChange < 1500;
-  $("lMove").className = "lamp" + (moving ? " on-ok" : "");
-  $("lMove").textContent = moving ? "送信機の電波: 値が動いている" : "送信機の電波: 値が止まっている";
-  const fs = live && Math.abs(us[2] - 1100) < 1 && !moving;
-  $("lFs").className = "lamp" + (fs ? " on-bad" : "");
+  const st = live && dev ? RX_STATE[rxState] : null;   // 受信機が自分の状態を教えてくれるとき (Ver1.01 から)
+  $("lMove").className = "lamp" + (st ? " " + st[1] : moving ? " on-ok" : "");
+  $("lMove").textContent = st ? st[0] : moving ? "送信機: 値が動いている" : (live ? "送信機: 値が止まっている" : "送信機");
   draw();
 }, 50);
 
@@ -277,6 +281,27 @@ async function readVersion(d) {
     fwVer = m ? m[0].replace(/\s+/, "") : (t.trim() || "不明");
   } catch (e) { fwVer = "読めませんでした"; }
 }
+// 受信機の状態: Ver1.01 から、機能レポートの最後のバイトで返す (LED と同じ意味)。Ver1.00 は 0 = わからない
+const RX_STATE = {
+  1: ["NRX01 が見つからない", "on-bad"],
+  2: ["送信機: 探している", "on-info"],
+  3: ["送信機: 周波数を合わせている", "on-info"],
+  4: ["送信機: バインド中", "on-info"],
+  5: ["送信機: つながっている", "on-ok"],
+  6: ["送信機: 電波が途切れた", "on-bad"],
+};
+let rxState = 0, rxBusy = false;
+setInterval(async () => {
+  if (!bindAvailable()) { rxState = 0; return; }
+  if (rxBusy) return;
+  rxBusy = true;
+  const d = dev;
+  try {
+    const v = await d.receiveFeatureReport(0);
+    rxState = d === dev && v.byteLength >= 32 ? v.getUint8(v.byteLength - 1) : 0;
+  } catch (e) { rxState = 0; }
+  rxBusy = false;
+}, 250);
 // バインドし直す: 機能レポートで "BIND" を送る (ファームが BIND を 1 秒押したのと同じ処理をする)
 function bindAvailable() {
   return !!dev && fmt !== "wsc" && (dev.collections || []).some(c => (c.featureReports || []).length);

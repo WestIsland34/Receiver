@@ -65,7 +65,7 @@
   </nav>
 
   <h1>NRXUSB 説明書</h1>
-  <p class="lead">NRXUSB は、Futaba S-FHSS の送信機をパソコンのジョイスティックとして使うための受信機です。この説明書は、ファームウェア Ver1.00（2026 年 12 月 20 日）に合わせて書いています。</p>
+  <p class="lead">NRXUSB は、Futaba S-FHSS の送信機をパソコンのジョイスティックとして使うための受信機です。この説明書は、ファームウェア Ver1.01（2027 年 1 月 1 日）に合わせて書いています。</p>
 
   <div class="toc"><b>もくじ</b>
     <ol>
@@ -113,7 +113,7 @@
 
   <h2 id="prepare">2. 使う前に</h2>
   <ul class="feat">
-    <li>送信機を <b>S-FHSS</b> の方式にします（Futaba の送信機、または S-FHSS に対応したマルチプロトコルの送信モジュール）。</li>
+    <li>送信機を <b>S-FHSS</b> の方式にします（Futaba の送信機、または S-FHSS に対応したマルチプロトコルの送信モジュール）。空用・車用のどちらの送信機でも使えます。車用の送信機で使うには、ファームウェア Ver1.01 以降が必要です（版は<a href="nrxusb_test.html">動作確認のページ</a>で見られます）。</li>
     <li>パソコンは USB タイプA の差し込み口があるもの。タイプC しかない場合は、変換アダプターを使います。</li>
     <li>ドライバーのインストールは要りません。Windows 11 で動作を確かめています。Mac・Linux でも普通の USB ジョイスティックとして見えるはずですが、まだ確かめていません。</li>
   </ul>
@@ -144,7 +144,7 @@
     <li>送信機のスティックやスイッチを動かして、軸やボタンが動くことを確かめます。</li>
   </ol>
   <h3>Web アプリで確かめる</h3>
-  <p><a href="nrxusb_test.html">動作確認の Web アプリ</a>をパソコンの Chrome / Edge で開き、「NRXUSB に接続」を押して「NRXUSB S-FHSS Receiver」を選びます。各チャンネルの値（µs）、動いた範囲、ボタン、USB のデータの様子（1 秒あたりの数、途切れ）を見られ、記録を CSV で保存できます。</p>
+  <p><a href="nrxusb_test.html">動作確認の Web アプリ</a>をパソコンの Chrome / Edge で開き、「NRXUSB に接続」を押して「NRXUSB S-FHSS Receiver」を選びます。各チャンネルの値（µs）、動いた範囲、ボタン、USB のデータの様子（1 秒あたりの数、途切れ）、送信機とつながっているかを見られ、記録を CSV で保存できます。</p>
   <div class="btns"><a class="btn primary" href="nrxusb_test.html">動作確認の Web アプリを開く</a></div>
 
   <h2 id="led">5. LED の見方</h2>
@@ -161,15 +161,15 @@
   <h2 id="channels">6. チャンネルとボタン</h2>
   <div class="tablewrap">
   <table class="pins">
-    <thead><tr><th>送信機</th><th>パソコンの軸</th><th>ボタン</th></tr></thead>
-    <tr><td>CH1（エルロン）</td><td>X</td><td></td></tr>
-    <tr><td>CH2（エレベーター）</td><td>Y</td><td></td></tr>
-    <tr><td>CH3（スロットル）</td><td>Z</td><td></td></tr>
-    <tr><td>CH4（ラダー）</td><td>X 回転（Rx）</td><td></td></tr>
-    <tr><td>CH5</td><td>Y 回転（Ry）</td><td>上で 1、下で 5</td></tr>
-    <tr><td>CH6</td><td>Z 回転（Rz）</td><td>上で 2、下で 6</td></tr>
-    <tr><td>CH7</td><td>ダイヤル</td><td>上で 3、下で 7</td></tr>
-    <tr><td>CH8</td><td>スライダー</td><td>上で 4、下で 8</td></tr>
+    <thead><tr><th>送信機</th><th>空用の例</th><th>車用の例</th><th>パソコンの軸</th><th>ボタン</th></tr></thead>
+    <tr><td>CH1</td><td>エルロン</td><td>ハンドル</td><td>X</td><td></td></tr>
+    <tr><td>CH2</td><td>エレベーター</td><td>スロットル（引き金）</td><td>Y</td><td></td></tr>
+    <tr><td>CH3</td><td>スロットル</td><td>スイッチなど</td><td>Z</td><td></td></tr>
+    <tr><td>CH4</td><td>ラダー</td><td>スイッチなど（無い機種もある）</td><td>X 回転（Rx）</td><td></td></tr>
+    <tr><td>CH5</td><td>スイッチなど</td><td>なし</td><td>Y 回転（Ry）</td><td>上で 1、下で 5</td></tr>
+    <tr><td>CH6</td><td>スイッチなど</td><td>なし</td><td>Z 回転（Rz）</td><td>上で 2、下で 6</td></tr>
+    <tr><td>CH7</td><td>スイッチなど</td><td>なし</td><td>ダイヤル</td><td>上で 3、下で 7</td></tr>
+    <tr><td>CH8</td><td>スイッチなど</td><td>なし</td><td>スライダー</td><td>上で 4、下で 8</td></tr>
   </table>
   </div>
   <ul class="feat" style="margin-top:10px">
@@ -189,6 +189,7 @@
     <tr><td>値</td><td>0〜4096、1520 µs が 2048</td><td>同じ（8 チャンネルとも値が一致）</td></tr>
     <tr><td>割り当て</td><td>X・Y・Z・Rx・Ry・Rz・ダイヤル・スライダー</td><td>同じ</td></tr>
     <tr><td>ボタン</td><td>8 個（CH5〜CH8 のスイッチの上・下）</td><td>なし</td></tr>
+    <tr><td>電波が途切れたとき</td><td>全チャンネルとも最後の値のまま</td><td>同じ</td></tr>
   </table>
   </div>
   <p class="note">軸の値と割り当てが同じなので、シミュレーターから見ると、軸の動きは WSC-1 と同じになります。</p>
@@ -196,14 +197,14 @@
   <h2 id="sim">7. シミュレーターの設定</h2>
   <ol class="steps">
     <li>シミュレーターのコントローラー（入力）の設定で、「NRXUSB S-FHSS Receiver」を選びます。</li>
-    <li>スロットル・ヨー（ラダー）・ピッチ（エレベーター）・ロール（エルロン）に、軸を割り当てます。スティックを動かすと、その軸が選ばれるものが多いです。</li>
+    <li>シミュレーターの操作に、軸を割り当てます。飛行機・ヘリ・ドローンなら、スロットル・ヨー（ラダー）・ピッチ（エレベーター）・ロール（エルロン）です。車なら、ハンドルとスロットルです。送信機を動かすと、その軸が選ばれるものが多いです。</li>
     <li>シミュレーターに「キャリブレーション（補正）」があれば、スティックを端から端まで動かして合わせます。</li>
     <li>向きが逆のときは、シミュレーターの「反転（Invert）」か、送信機のリバースで直します。</li>
   </ol>
 
   <h2 id="failsafe">8. 電波が途切れたとき</h2>
   <ul class="feat">
-    <li>電波が 1 秒以上途切れると、フェイルセーフになります。<b>CH3（スロットル）だけ 1100 µs</b> にし、ほかのチャンネルは最後の値のままにします。LED は赤の速い点滅です。</li>
+    <li>電波が 1 秒以上途切れると、フェイルセーフになります。<b>全チャンネルとも、最後の値のまま</b>になります（Futaba WSC-1 と同じです）。LED は赤の速い点滅です。</li>
     <li>電波が戻ると、自動でつながり直します（LED が緑に戻ります）。</li>
     <li>USB のデータは、電波が途切れている間も止めずに送り続けます（少なくとも 0.1 秒ごと）。</li>
   </ul>
@@ -225,7 +226,7 @@
     <li>WCH の書き込みソフト（WCHISPStudio）か、<a href="https://github.com/ch32-rs/wchisp">wchisp</a> で、ファームウェアのファイルを書き込みます。書き込みモードはしばらくすると抜けるので、手早く行います。抜けたら、もう一度 2. からやり直します。</li>
     <li>書き終わったら、一度抜いて挿し直します。</li>
   </ol>
-  <p style="font-size:14px;color:var(--muted)">Windows で wchisp を使うときは、初めに Zadig で書き込みモードの機器（1A86:55E0）に WinUSB のドライバーを入れます。ファームウェアのソースは <a href="https://github.com/WestIsland34/NRXUSB">GitHub</a> にあります。WCH-LinkE を J3（1 GND・2 3V3・3 SWDIO・4 SWCLK）につないで書き込むこともできます。そのときは NRXUSB を USB に挿さないでください。</p>
+  <p style="font-size:14px;color:var(--muted)">Windows で wchisp を使うときは、初めに Zadig で書き込みモードの機器（1A86:55E0）に WinUSB のドライバーを入れます。WCH-LinkE を J3（1 GND・2 3V3・3 SWDIO・4 SWCLK）につないで書き込むこともできます。そのときは NRXUSB を USB に挿さないでください。</p>
 
   <h2 id="caution">11. 注意</h2>
   <ul class="feat">
